@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 
 import { Pending } from '../components/Pending'
 
-// Pantalla 6 · Cartera de bitllets
+// Pantalla 6 · Cartera de bitllets (Bloc 2)
 export function CarteraPage() {
   return (
     <main className="page">

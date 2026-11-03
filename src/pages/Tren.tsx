@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 import { PageHeader } from '../components/PageHeader'
 import { Pending } from '../components/Pending'
 
-// Pantalla 3 · Tren en directe
+// Pantalla 3 · Tren en directe (Bloc 3)
 export function TrenPage() {
   const { tripId } = useParams()
   return (

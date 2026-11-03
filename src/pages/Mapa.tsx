@@ -3,7 +3,7 @@ import { MapContainer, TileLayer } from 'react-leaflet'
 
 import { Pending } from '../components/Pending'
 
-// Pantalla 5 · Mapa en directe
+// Pantalla 5 · Mapa en directe (Bloc 1)
 export function MapaPage() {
   return (
     <main className="page">

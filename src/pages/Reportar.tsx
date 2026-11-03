@@ -1,7 +1,7 @@
 import { PageHeader } from '../components/PageHeader'
 import { Pending } from '../components/Pending'
 
-// Pantalla 4 · Reportar
+// Pantalla 4 · Reportar (Bloc 3)
 export function ReportarPage() {
   return (
     <main className="page">

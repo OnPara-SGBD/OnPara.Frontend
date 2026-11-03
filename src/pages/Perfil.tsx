@@ -1,6 +1,6 @@
 import { Pending } from '../components/Pending'
 
-// Pantalla 7 · Perfil i reputació
+// Pantalla 7 · Perfil i reputació (Bloc 4)
 export function PerfilPage() {
   return (
     <main className="page">

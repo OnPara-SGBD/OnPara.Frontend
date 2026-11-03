@@ -11,7 +11,7 @@ function todayLabel() {
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
-// Pantalla 1 · Inici — el meu tren
+// Pantalla 1 · Inici — el meu tren (Bloc 2)
 export function IniciPage() {
   return (
     <main className="page">

@@ -45,18 +45,22 @@ Fes `npm run gen:api` cada vegada que el backend afegeixi o canviï un endpoint.
 ```text
 src/
 ├── main.tsx             # Punt d'entrada
-├── App.tsx              # Rutes de les pantalles
+├── App.tsx              # Rutes de les pantalles (ja hi són totes)
 ├── pages/               # Una pantalla per fitxer (les 7 del disseny)
-│   ├── Inici.tsx            /
-│   ├── AfegirTrajecte.tsx   /afegir
-│   ├── Tren.tsx             /tren/:tripId
-│   ├── Reportar.tsx         /tren/:tripId/reportar
-│   ├── Mapa.tsx             /mapa
-│   ├── Cartera.tsx          /cartera
-│   └── Perfil.tsx           /perfil
+│   ├── Inici.tsx            /                        Bloc 2
+│   ├── AfegirTrajecte.tsx   /afegir                  Bloc 2
+│   ├── Cartera.tsx          /cartera                 Bloc 2
+│   ├── Mapa.tsx             /mapa                    Bloc 1
+│   ├── Tren.tsx             /tren/:tripId            Bloc 3
+│   ├── Reportar.tsx         /tren/:tripId/reportar   Bloc 3
+│   └── Perfil.tsx           /perfil                  Bloc 4
 ├── components/          # Peces reutilitzables (barra inferior, capçalera...)
 ├── api/
-│   ├── client.ts        # Totes les crides a l'API
+│   ├── client.ts        # request(): la crida genèrica a l'API
+│   ├── directe.ts       # Crides del bloc 1
+│   ├── trajectes.ts     # Crides del bloc 2
+│   ├── reports.ts       # Crides del bloc 3
+│   ├── usuaris.ts       # Crides del bloc 4
 │   └── types.ts         # Generat amb npm run gen:api (no l'editis a mà)
 └── styles/
     ├── tokens.css       # Colors i tipografies del disseny
@@ -64,7 +68,9 @@ src/
     └── components.css   # Estils dels components
 ```
 
+- Cada bloc toca les seves pàgines i el seu fitxer de `src/api/`. Així gairebé no hi ha conflictes.
 - Les crides a l'API van a `/api/...` i les connexions en directe a `/ws/...`. Vite les redirigeix al backend (vegeu `vite.config.ts`).
+- Per tenir dades a les pantalles, carrega les dades de prova al backend: `docker compose exec api python scripts/seed_demo.py`. El tren de prova amb retard és `demo-R11-0805` (http://localhost:5173/tren/demo-R11-0805).
 - Fes servir sempre les variables de `tokens.css` (`var(--accent)`, `var(--ink)`...) en lloc d'escriure colors a mà.
 - El retard es mostra sempre amb el número, mai només amb el color (RNF-14).
 - Cada pantalla té un bloc "Pendent d'implementar" amb el que hi falta i els requeriments. Esborra'l quan la facis.
@@ -104,9 +110,7 @@ git push                     # 4. puja
 
 ## Què falta
 
-- [ ] Hooks `useTrainLive` (WebSocket del tren seguit) i `useGeolocation` (GPS per al check-in)
-- [ ] Contingut de les 7 pantalles, seguint `OnPara — pantalles.html`
-- [ ] `Dockerfile` amb la versió final per a la demo, servida amb HTTPS (RT-08)
+Les tasques de cada bloc són al document de repartiment de tasques del grup. A més, per a la demo falta un `Dockerfile` amb la versió final servida amb HTTPS (RT-08).
 
 ## Problemes habituals
 

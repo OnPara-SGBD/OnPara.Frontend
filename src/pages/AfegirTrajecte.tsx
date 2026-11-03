@@ -1,7 +1,7 @@
 import { PageHeader } from '../components/PageHeader'
 import { Pending } from '../components/Pending'
 
-// Pantalla 2 · Afegir bitllet
+// Pantalla 2 · Afegir bitllet (Bloc 2)
 export function AfegirTrajectePage() {
   return (
     <main className="page">
