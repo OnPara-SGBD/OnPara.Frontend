@@ -1,0 +1,31 @@
+# OnPara · frontend (servidor de desenvolupament de Vite dins de Docker)
+#
+# Engega-ho:  docker compose up      →  http://localhost:5173
+# Atura-ho:   docker compose down
+#
+# Necessita el backend (repositori OnPara.Backend) engegat a localhost:8000.
+# Si tens Node.js instal·lat, també pots fer-ho sense Docker: npm install && npm run dev
+
+name: onpara-web
+
+services:
+  web:
+    image: node:24-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    environment:
+      # Des de dins del contenidor, el backend és a l'ordinador "amfitrió"
+      VITE_PROXY_TARGET: http://host.docker.internal:8000
+      # A Windows, perquè es detectin els canvis dels fitxers
+      VITE_POLLING: "1"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./:/app
+      # node_modules es queda dins de Docker (no es barreja amb el de Windows)
+      - node_modules:/app/node_modules
+
+volumes:
+  node_modules:

@@ -1,0 +1,40 @@
+/* Colors i tipografies del disseny (OnPara — pantalles.html).
+   Fes servir sempre aquestes variables en lloc d'escriure colors a mà. */
+:root {
+  /* Fons i superfícies */
+  --bg: #f4f2ee;
+  --surface: #ffffff;
+  --surface-2: #ece8e0;
+  --border: #e2ded6;
+
+  /* Text */
+  --ink: #16181d;          /* text principal i targeta fosca del tren */
+  --ink-2: #3a3d45;
+  --muted: #5b5e66;        /* text secundari sobre fons clar */
+  --muted-on-dark: #b9bcc4; /* text secundari sobre la targeta fosca */
+
+  /* Color de marca (taronja Rodalies) */
+  --accent: #c2410c;
+  --accent-strong: #b23c0a;
+  --accent-deep: #9a3412;
+  --accent-soft: #fde7d8;
+
+  /* Retards i estat en directe (sobre fons fosc) */
+  --delay: #ffb37a;
+  --live: #ff9a5c;
+
+  /* Etiqueta "Fiable" */
+  --trusted-bg: #dce6fb;
+  --trusted-ink: #1e40af;
+
+  --danger: #b00020;
+
+  /* Formes */
+  --radius-card: 22px;
+  --radius: 14px;
+  --radius-sm: 8px;
+
+  /* Tipografies */
+  --font-sans: 'Archivo', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+}

@@ -1,0 +1,110 @@
+# OnPara · Frontend
+
+App web d'**OnPara**: una PWA mòbil, en català, que diu als viatgers de Rodalies el retard real del seu tren. Està feta amb React + Vite + TypeScript.
+
+L'app no toca mai les bases de dades: parla només amb l'API del repositori [OnPara.Backend](https://github.com/OnPara-SGBD/OnPara.Backend), per REST i WebSocket.
+
+## Engegar-la
+
+Primer engega el backend (al repositori OnPara.Backend, `docker compose up`). Després tens dues opcions.
+
+**Amb Docker**, sense instal·lar res més:
+
+```
+git clone https://github.com/OnPara-SGBD/OnPara.Frontend.git
+cd OnPara.Frontend
+docker compose up
+```
+
+**Amb Node.js** instal·lat al PC, que va una mica més ràpid:
+
+```
+npm install
+npm run dev
+```
+
+En tots dos casos, obre http://localhost:5173. A l'inici hi ha d'aparèixer en blau **"API ok · Redis ok · PostgreSQL ok"**: vol dir que l'app veu el backend.
+
+Quan guardes un fitxer, el navegador s'actualitza sol.
+
+Per veure-la com al mòbil, a Chrome prem F12 i activa la vista de dispositiu (la icona del mòbil).
+
+## Ordres
+
+| Ordre | Què fa |
+|---|---|
+| `npm run dev` | Servidor de desenvolupament a http://localhost:5173 |
+| `npm run build` | Comprova els tipus i genera la versió final a `dist/` |
+| `npm run lint` | Revisa el codi |
+| `npm run gen:api` | Regenera `src/api/types.ts` a partir de l'API (amb el backend engegat) |
+
+Fes `npm run gen:api` cada vegada que el backend afegeixi o canviï un endpoint. Així, si el backend canvia un camp, TypeScript t'avisarà on s'ha d'adaptar el frontend.
+
+## Estructura
+
+```text
+src/
+├── main.tsx             # Punt d'entrada
+├── App.tsx              # Rutes de les pantalles
+├── pages/               # Una pantalla per fitxer (les 7 del disseny)
+│   ├── Inici.tsx            /
+│   ├── AfegirTrajecte.tsx   /afegir
+│   ├── Tren.tsx             /tren/:tripId
+│   ├── Reportar.tsx         /tren/:tripId/reportar
+│   ├── Mapa.tsx             /mapa
+│   ├── Cartera.tsx          /cartera
+│   └── Perfil.tsx           /perfil
+├── components/          # Peces reutilitzables (barra inferior, capçalera...)
+├── api/
+│   ├── client.ts        # Totes les crides a l'API
+│   └── types.ts         # Generat amb npm run gen:api (no l'editis a mà)
+└── styles/
+    ├── tokens.css       # Colors i tipografies del disseny
+    ├── global.css       # Estils generals (targetes, botons...)
+    └── components.css   # Estils dels components
+```
+
+- Les crides a l'API van a `/api/...` i les connexions en directe a `/ws/...`. Vite les redirigeix al backend (vegeu `vite.config.ts`).
+- Fes servir sempre les variables de `tokens.css` (`var(--accent)`, `var(--ink)`...) en lloc d'escriure colors a mà.
+- El retard es mostra sempre amb el número, mai només amb el color (RNF-14).
+- Cada pantalla té un bloc "Pendent d'implementar" amb el que hi falta i els requeriments. Esborra'l quan la facis.
+
+## Llibreries
+
+| Llibreria | Per a què |
+|---|---|
+| `react-router` | Navegar entre pantalles |
+| `@tanstack/react-query` | Demanar dades a l'API i tenir-les al dia |
+| `leaflet` + `react-leaflet` | El mapa (amb OpenStreetMap, sense clau) |
+| `lucide-react` | Icones |
+| `vite-plugin-pwa` | Que es pugui instal·lar al mòbil com una app |
+
+## Com treballem amb Git
+
+`main` és la versió bona: ningú hi puja directament. Cada tasca es fa en una branca `feature/...` i s'ajunta amb un pull request.
+
+```
+git switch main
+git pull                              # 1. baixa el que han fet els altres
+git switch -c feature/nom-de-la-tasca # 2. crea la teva branca
+# ... programa i prova-ho ...
+git add .
+git commit -m "Què has fet"           # 3. guarda els canvis
+git pull origin main                  # 4. torna a baixar per si hi ha canvis nous
+# resol els conflictes si n'hi ha i comprova que npm run build funciona
+git push -u origin feature/nom-de-la-tasca   # 5. puja la branca
+```
+
+Després, a GitHub, obre el pull request cap a `main` i demana a un company que el revisi abans de fer *Merge*.
+
+## Què falta
+
+- [ ] Hooks `useTrainLive` (WebSocket del tren seguit) i `useGeolocation` (GPS per al check-in)
+- [ ] Contingut de les 7 pantalles, seguint `OnPara — pantalles.html`
+- [ ] `Dockerfile` amb la versió final per a la demo, servida amb HTTPS (RT-08)
+
+## Problemes habituals
+
+- **A l'inici surt "No es pot connectar amb el backend"**: el backend no està engegat, o no és a `localhost:8000`.
+- **"port is already allocated" o el 5173 està ocupat**: ja tens un altre `npm run dev` o un `docker compose up` engegat.
+- **Amb Docker, els canvis no apareixen**: espera un parell de segons o recarrega la pàgina. A Windows els canvis es detecten cada 300 ms.
