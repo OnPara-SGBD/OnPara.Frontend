@@ -5,9 +5,9 @@ import { Link, useParams } from 'react-router'
 
 import { ApiError } from '../api/client'
 import { CATEGORY_LABELS, getTrainStops, getTripReports, voteReport } from '../api/reports'
+import { PunctualityChart } from '../components/PunctualityChart'
 import { CheckinButton } from '../components/CheckinButton'
 import { PageHeader } from '../components/PageHeader'
-import { Pending } from '../components/Pending'
 import { useTrainLive } from '../hooks/useTrainLive'
 import '../styles/reports.css'
 
@@ -210,7 +210,7 @@ export function TrenPage() {
         </section>
       )}
 
-      <Pending items={[{ text: 'Gràfic "aquest tren, els últims dijous" (Bloc 4)', req: 'RF-38' }]} />
+      {tripId && <PunctualityChart tripId={tripId} />}
     </main>
   )
 }

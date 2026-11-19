@@ -174,6 +174,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trains/{trip_id}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Puntualitat del tren per dia de la setmana (RF-38) */
+        get: operations["train_stats_trains__trip_id__stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -192,6 +209,19 @@ export interface components {
              * @description True si ja havies fet check-in avui en aquest tren
              */
             already: boolean;
+        };
+        /** DayDelayOut */
+        DayDelayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Max Delay Min
+             * @description Retard màxim d'aquell dia; null si no hi ha dades
+             */
+            max_delay_min: number | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -460,6 +490,26 @@ export interface components {
             /** Updated At */
             updated_at?: string | null;
         };
+        /** TrainStatsOut */
+        TrainStatsOut: {
+            /** Trip Id */
+            trip_id: string;
+            /** Weekday */
+            weekday: number;
+            /**
+             * Late Threshold Min
+             * @description A partir d'aquests minuts, el tren arriba tard
+             */
+            late_threshold_min: number;
+            /**
+             * Days
+             * @description Els últims dies d'aquest dia de la setmana, del més antic al més nou
+             */
+            days: components["schemas"]["DayDelayOut"][];
+            summary: components["schemas"]["WeekdaySummaryOut"];
+            /** By Weekday */
+            by_weekday: components["schemas"]["WeekdaySummaryOut"][];
+        };
         /** TrainStopsOut */
         TrainStopsOut: {
             /** Trip Id */
@@ -528,6 +578,23 @@ export interface components {
              * @enum {integer}
              */
             my_vote: 1 | -1;
+        };
+        /** WeekdaySummaryOut */
+        WeekdaySummaryOut: {
+            /**
+             * Weekday
+             * @description 0 = dilluns ... 6 = diumenge
+             */
+            weekday: number;
+            /** Days With Data */
+            days_with_data: number;
+            /**
+             * Late Ratio
+             * @description Proporció de dies amb retard >= late_threshold_min (0 a 1)
+             */
+            late_ratio: number | null;
+            /** Avg Delay Min */
+            avg_delay_min: number | null;
         };
     };
     responses: never;
@@ -842,6 +909,40 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+        };
+    };
+    train_stats_trains__trip_id__stats_get: {
+        parameters: {
+            query?: {
+                /** @description 0 = dilluns; per defecte, el d'avui */
+                weekday?: number | null;
+            };
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainStatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
