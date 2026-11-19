@@ -21,10 +21,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips/{trip_id}/checkin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Indicar que he pujat al tren */
+        post: operations["checkin_trips__trip_id__checkin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/{trip_id}/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reports actius d'un tren */
+        get: operations["list_reports_trips__trip_id__reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Enviar un report nou */
+        post: operations["create_report_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/reports/{report_id}/vote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirmar (+1) o desmentir (-1) un report */
+        post: operations["vote_report_reports__report_id__vote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trains/{trip_id}/stops": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Parades del tren amb hora programada i prevista */
+        get: operations["train_stops_trains__trip_id__stops_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Crear un compte (RF-01) */
+        post: operations["register_auth_register_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Iniciar sessió (RF-02) */
+        post: operations["login_auth_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Qui ha iniciat la sessió */
+        get: operations["me_auth_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** CheckinOut */
+        CheckinOut: {
+            /** Trip Id */
+            trip_id: string;
+            /**
+             * Riders
+             * @description Viatgers a bord (SCARD de trip:{trip_id}:riders)
+             */
+            riders: number;
+            /**
+             * Already
+             * @description True si ja havies fet check-in avui en aquest tren
+             */
+            already: boolean;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthOut */
         HealthOut: {
             /**
@@ -42,6 +198,214 @@ export interface components {
              * @enum {string}
              */
             postgres: "ok" | "error";
+        };
+        /** LoginIn */
+        LoginIn: {
+            /**
+             * Username
+             * @example demo
+             */
+            username: string;
+            /**
+             * Password
+             * @example onpara123
+             */
+            password: string;
+        };
+        /** RegisterIn */
+        RegisterIn: {
+            /**
+             * Username
+             * @example jordi
+             */
+            username: string;
+            /**
+             * Password
+             * @example onpara123
+             */
+            password: string;
+        };
+        /**
+         * ReportIn
+         * @description El que envia l'app. Tot el que no sigui això es rebutja amb un 422 (RNF-10).
+         */
+        ReportIn: {
+            /** Trip Id */
+            trip_id: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "puntual" | "retard" | "ple" | "aturat" | "sense_clima" | "incidencia" | "cancellat";
+            /** Observed Delay Min */
+            observed_delay_min?: number | null;
+            /** Comment */
+            comment?: string | null;
+        };
+        /**
+         * ReportOut
+         * @description Un report en directe, tal com és al Hash incident:{report_id}.
+         */
+        ReportOut: {
+            /** Report Id */
+            report_id: number;
+            /** Trip Id */
+            trip_id: string;
+            /** User Id */
+            user_id: number;
+            /**
+             * Alias
+             * @description users.username, mai dades personals (RNF-12)
+             */
+            alias: string;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "puntual" | "retard" | "ple" | "aturat" | "sense_clima" | "incidencia" | "cancellat";
+            /** Observed Delay Min */
+            observed_delay_min?: number | null;
+            /** Comment */
+            comment?: string | null;
+            /** Gps Verified */
+            gps_verified: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "per_confirmar" | "fiable" | "descartat" | "eliminat";
+            /** Confirmations */
+            confirmations: number;
+            /** Denials */
+            denials: number;
+            /**
+             * Created At
+             * @description ISO 8601 en UTC
+             */
+            created_at: string;
+            /**
+             * My Vote
+             * @description El meu vot en aquest report, si n'he fet
+             */
+            my_vote?: (1 | -1) | null;
+        };
+        /** SessionOut */
+        SessionOut: {
+            /** Access Token */
+            access_token: string;
+            /**
+             * Token Type
+             * @default bearer
+             * @constant
+             */
+            token_type: "bearer";
+            user: components["schemas"]["UserOut"];
+        };
+        /** StopOut */
+        StopOut: {
+            /** Stop Sequence */
+            stop_sequence: number;
+            /** Stop Id */
+            stop_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Scheduled
+             * @description Hora programada HH:MM
+             */
+            scheduled: string;
+            /**
+             * Expected
+             * @description Hora prevista HH:MM amb el retard en directe
+             */
+            expected?: string | null;
+            /** Passed */
+            passed: boolean;
+            /** Is Next */
+            is_next: boolean;
+        };
+        /**
+         * TrainLive
+         * @description Part de train:{trip_id} (bloc 1) que fa servir la pantalla 3.
+         */
+        TrainLive: {
+            /** Status */
+            status?: string | null;
+            /** Delay S */
+            delay_s?: number | null;
+            /** Next Stop Name */
+            next_stop_name?: string | null;
+            /** Updated At */
+            updated_at?: string | null;
+        };
+        /** TrainStopsOut */
+        TrainStopsOut: {
+            /** Trip Id */
+            trip_id: string;
+            /** Route */
+            route: string;
+            /** Headsign */
+            headsign?: string | null;
+            live?: components["schemas"]["TrainLive"] | null;
+            /** Riders */
+            riders: number;
+            /** Checked In */
+            checked_in: boolean;
+            /** Stops */
+            stops: components["schemas"]["StopOut"][];
+        };
+        /** UserOut */
+        UserOut: {
+            /** Id */
+            id: number;
+            /** Username */
+            username: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viatger" | "admin";
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
+        };
+        /** VoteIn */
+        VoteIn: {
+            /**
+             * Vote
+             * @description 1 = confirmo, -1 = desmenteixo
+             * @enum {integer}
+             */
+            vote: 1 | -1;
+        };
+        /** VoteOut */
+        VoteOut: {
+            /** Report Id */
+            report_id: number;
+            /** Confirmations */
+            confirmations: number;
+            /** Denials */
+            denials: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "per_confirmar" | "fiable" | "descartat" | "eliminat";
+            /**
+             * My Vote
+             * @enum {integer}
+             */
+            my_vote: 1 | -1;
         };
     };
     responses: never;
@@ -68,6 +432,274 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    checkin_trips__trip_id__checkin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckinOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reports_trips__trip_id__reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_report_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    vote_report_reports__report_id__vote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    train_stops_trains__trip_id__stops_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainStopsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_auth_register_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegisterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Aquest nom d'usuari ja existeix */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    login_auth_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Usuari o contrasenya incorrectes */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Compte bloquejat */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    me_auth_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
                 };
             };
         };
