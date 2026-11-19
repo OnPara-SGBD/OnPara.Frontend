@@ -25,3 +25,9 @@ export function initials(username: string): string {
   const parts = username.split(/[._-]+/).filter(Boolean)
   return (parts.length >= 2 ? parts[0][0] + parts[1][0] : username[0] ?? '?').toUpperCase()
 }
+
+/** 1 -> "1r", 2 -> "2n", 3 -> "3r", 4 -> "4t", 5 -> "5è" */
+export function ordinal(n: number): string {
+  const suffix: Record<number, string> = { 1: 'r', 2: 'n', 3: 'r', 4: 't' }
+  return `${n}${suffix[n] ?? 'è'}`
+}

@@ -1,10 +1,21 @@
-import { LogOut } from 'lucide-react'
+import { LogOut, TrendingUp, Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 
-import type { Movement } from '../api/usuaris'
+import type { Movement, Profile } from '../api/usuaris'
 import { useProfile, useSession } from '../hooks/useSession'
-import { formatDay, formatDelta, formatReputation, initials } from '../lib/format'
+import { formatDay, formatDelta, formatReputation, initials, ordinal } from '../lib/format'
 import '../styles/usuaris.css'
+
+type Level = Profile['reputation']['level']
+
+// Com es diu cada nivell a la pantalla (el calcula el backend a partir del número)
+const LEVEL_LABEL: Record<Level, string> = {
+  nou: 'Viatger nou',
+  poc_fiable: 'Poc fiable',
+  mitja: 'Fiabilitat mitjana',
+  fiable: 'Viatger fiable',
+  molt_fiable: 'Molt fiable',
+}
 
 // Pantalla 7 · Perfil i reputació (Bloc 4 · RF-23, RF-27, RF-28)
 export function PerfilPage() {
@@ -62,7 +73,9 @@ export function PerfilPage() {
           <section className="card-dark reputation-card" aria-label="Reputació">
             <div className="reputation-card__top">
               <span className="reputation-card__label">Reputació</span>
-              {data.reputation.trusted && <span className="badge-trusted">Viatger fiable</span>}
+              <span className={`level-badge level-badge--${data.reputation.level}`}>
+                {LEVEL_LABEL[data.reputation.level]}
+              </span>
             </div>
             <p className="reputation-card__value mono">{formatReputation(data.reputation.value)}</p>
             <div
@@ -83,6 +96,27 @@ export function PerfilPage() {
             <p className="reputation-card__formula">
               (<b>{data.reputation.hits}</b> encerts + 1) / (<b>{data.reputation.evaluated}</b> reports comprovats + 2)
             </p>
+            {(data.rank || data.reputation.next_level) && (
+              <ul className="reputation-facts">
+                {data.rank && (
+                  <li>
+                    <Trophy size={16} aria-hidden="true" />
+                    <span>
+                      <b>{ordinal(data.rank.position)}</b> de {data.rank.total} viatgers al rànquing
+                    </span>
+                  </li>
+                )}
+                {data.reputation.next_level && data.reputation.hits_to_next && (
+                  <li>
+                    <TrendingUp size={16} aria-hidden="true" />
+                    <span>
+                      <b>{data.reputation.hits_to_next}</b> encerts seguits més per ser{' '}
+                      {LEVEL_LABEL[data.reputation.next_level].toLowerCase()}
+                    </span>
+                  </li>
+                )}
+              </ul>
+            )}
           </section>
 
           <section className="stat-row" aria-label="Estadístiques">

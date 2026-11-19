@@ -24,13 +24,30 @@
   color: var(--muted-on-dark);
 }
 
-.badge-trusted {
+/* Etiqueta del nivell. "Viatger fiable" i "Molt fiable" en blau, com al disseny (RF-27). */
+.level-badge {
   padding: 6px 12px;
   border-radius: 999px;
-  background: var(--trusted-bg);
-  color: var(--trusted-ink);
   font-size: 13px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.level-badge--fiable,
+.level-badge--molt_fiable {
+  background: var(--trusted-bg);
+  color: var(--trusted-ink);
+}
+
+.level-badge--nou,
+.level-badge--mitja {
+  background: var(--ink-2);
+  color: var(--bg);
+}
+
+.level-badge--poc_fiable {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
 }
 
 .reputation-card__value {
@@ -69,6 +86,34 @@
 }
 
 .reputation-card__formula b {
+  color: var(--bg);
+}
+
+/* Posició al rànquing i el que falta per pujar de nivell */
+.reputation-facts {
+  margin: 0;
+  padding: 12px 0 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border-top: 1px solid var(--ink-2);
+  font-size: 14px;
+  color: var(--muted-on-dark);
+}
+
+.reputation-facts li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reputation-facts svg {
+  flex: none;
+  color: var(--delay);
+}
+
+.reputation-facts b {
   color: var(--bg);
 }
 

@@ -164,7 +164,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** El meu perfil: reputació, estadístiques i darrers moviments (RF-23, RF-28) */
+        /** El meu perfil: reputació, nivell, rànquing i darrers moviments (RF-23, RF-27, RF-28) */
         get: operations["profile_profile_get"];
         put?: never;
         post?: never;
@@ -267,9 +267,25 @@ export interface components {
              */
             main_route: string | null;
             reputation: components["schemas"]["ReputationOut"];
+            /** @description Posició al rànquing de rep:ranking (Redis) */
+            rank: components["schemas"]["RankOut"] | null;
             stats: components["schemas"]["StatsOut"];
             /** Movements */
             movements: components["schemas"]["MovementOut"][];
+        };
+        /** RankOut */
+        RankOut: {
+            /**
+             * Position
+             * @description 1 = el viatger amb més reputació
+             * @example 2
+             */
+            position: number;
+            /**
+             * Total
+             * @example 7
+             */
+            total: number;
         };
         /** RegisterIn */
         RegisterIn: {
@@ -370,6 +386,21 @@ export interface components {
              * @description Etiqueta "Viatger fiable" (RF-27)
              */
             trusted: boolean;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "nou" | "poc_fiable" | "mitja" | "fiable" | "molt_fiable";
+            /**
+             * Next Level
+             * @description Nivell següent, si n'hi ha
+             */
+            next_level: ("fiable" | "molt_fiable") | null;
+            /**
+             * Hits To Next
+             * @description Encerts seguits que falten per arribar al nivell següent
+             */
+            hits_to_next: number | null;
         };
         /** SessionOut */
         SessionOut: {
