@@ -157,6 +157,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El meu perfil: reputació, estadístiques i darrers moviments (RF-23, RF-28) */
+        get: operations["profile_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -211,6 +228,48 @@ export interface components {
              * @example onpara123
              */
             password: string;
+        };
+        /** MovementOut */
+        MovementOut: {
+            /**
+             * Delta
+             * @example 1
+             */
+            delta: number;
+            /**
+             * Reason
+             * @example Renfe ha confirmat el teu retard
+             */
+            reason: string;
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /**
+             * Route
+             * @example R11
+             */
+            route: string | null;
+            /**
+             * Departure
+             * @example 08:05
+             */
+            departure: string | null;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            user: components["schemas"]["UserOut"];
+            /**
+             * Main Route
+             * @description Línia on viatja més
+             * @example R11
+             */
+            main_route: string | null;
+            reputation: components["schemas"]["ReputationOut"];
+            stats: components["schemas"]["StatsOut"];
+            /** Movements */
+            movements: components["schemas"]["MovementOut"][];
         };
         /** RegisterIn */
         RegisterIn: {
@@ -289,6 +348,29 @@ export interface components {
              */
             my_vote?: (1 | -1) | null;
         };
+        /** ReputationOut */
+        ReputationOut: {
+            /**
+             * Value
+             * @example 0.82
+             */
+            value: number;
+            /**
+             * Hits
+             * @description Reports comprovats que eren certs
+             */
+            hits: number;
+            /**
+             * Evaluated
+             * @description Reports ja comprovats
+             */
+            evaluated: number;
+            /**
+             * Trusted
+             * @description Etiqueta "Viatger fiable" (RF-27)
+             */
+            trusted: boolean;
+        };
         /** SessionOut */
         SessionOut: {
             /** Access Token */
@@ -300,6 +382,15 @@ export interface components {
              */
             token_type: "bearer";
             user: components["schemas"]["UserOut"];
+        };
+        /** StatsOut */
+        StatsOut: {
+            /** Reports */
+            reports: number;
+            /** Hits */
+            hits: number;
+            /** Gps Verified */
+            gps_verified: number;
         };
         /** StopOut */
         StopOut: {
@@ -700,6 +791,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+        };
+    };
+    profile_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
                 };
             };
         };

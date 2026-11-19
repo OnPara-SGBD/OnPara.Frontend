@@ -56,7 +56,8 @@ src/
 │   ├── Perfil.tsx           /perfil                  Bloc 4
 │   └── Login.tsx            /login                   Bloc 4
 ├── components/          # Peces reutilitzables (barra inferior, capçalera...)
-├── hooks/useSession.ts  # Qui ha iniciat la sessió (bloc 4)
+├── hooks/useSession.ts  # Qui ha iniciat la sessió i el seu perfil (bloc 4)
+├── lib/format.ts        # Formats en català: 0,82 · +1/−1 · avui/ahir/dimarts
 ├── api/
 │   ├── client.ts        # request(): la crida genèrica a l'API
 │   ├── directe.ts       # Crides del bloc 1

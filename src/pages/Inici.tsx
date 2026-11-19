@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { ApiStatus } from '../components/ApiStatus'
 import { Pending } from '../components/Pending'
+import { ProfileChip } from '../components/ProfileChip'
 
 function todayLabel() {
   const text = new Intl.DateTimeFormat('ca', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -20,10 +21,7 @@ export function IniciPage() {
           <p className="subtitle">{todayLabel()}</p>
           <h1 className="title">OnPara</h1>
         </div>
-        <Link to="/perfil" className="profile-chip" aria-label="El meu perfil">
-          <span className="avatar">?</span>
-          <span className="mono">0,50</span>
-        </Link>
+        <ProfileChip />
       </header>
 
       <ApiStatus />

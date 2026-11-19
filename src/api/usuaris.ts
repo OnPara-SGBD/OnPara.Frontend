@@ -16,3 +16,9 @@ export const login = (credentials: Credentials) =>
 
 /** Qui ha iniciat la sessió. Falla amb 401 si no n'hi ha cap. */
 export const me = () => request<User>('/auth/me')
+
+export type Profile = components['schemas']['ProfileOut']
+export type Movement = components['schemas']['MovementOut']
+
+/** El meu perfil: reputació (de Redis), estadístiques i darrers moviments (RF-23, RF-28). */
+export const getProfile = () => request<Profile>('/profile')
