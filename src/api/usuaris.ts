@@ -1,10 +1,18 @@
-// Bloc 4 · Usuaris, reputació i històric: crides a l'API d'aquest bloc (login, registre, perfil i estadístiques de puntualitat).
-// Fes servir request() de ./client i els tipus de ./types (npm run gen:api).
-//
-// Exemple:
-//   import { request } from './client'
-//   import type { components } from './types'
-//   export type TrainState = components['schemas']['TrainState']
-//   export const getTrain = (tripId: string) => request<TrainState>(`/trains/${tripId}`)
+// Bloc 4 · Usuaris, reputació i històric: crides a l'API d'aquest bloc.
+import { request } from './client'
+import type { components } from './types'
 
-export {}
+export type User = components['schemas']['UserOut']
+export type Session = components['schemas']['SessionOut']
+type Credentials = components['schemas']['LoginIn']
+
+/** Crea un compte i hi entra (RF-01). */
+export const register = (credentials: Credentials) =>
+  request<Session>('/auth/register', { method: 'POST', body: JSON.stringify(credentials) })
+
+/** Inicia sessió (RF-02). */
+export const login = (credentials: Credentials) =>
+  request<Session>('/auth/login', { method: 'POST', body: JSON.stringify(credentials) })
+
+/** Qui ha iniciat la sessió. Falla amb 401 si no n'hi ha cap. */
+export const me = () => request<User>('/auth/me')
