@@ -53,8 +53,10 @@ src/
 │   ├── Mapa.tsx             /mapa                    Bloc 1
 │   ├── Tren.tsx             /tren/:tripId            Bloc 3
 │   ├── Reportar.tsx         /tren/:tripId/reportar   Bloc 3
-│   └── Perfil.tsx           /perfil                  Bloc 4
+│   ├── Perfil.tsx           /perfil                  Bloc 4
+│   └── Login.tsx            /login                   Bloc 4
 ├── components/          # Peces reutilitzables (barra inferior, capçalera...)
+├── hooks/useSession.ts  # Qui ha iniciat la sessió (bloc 4)
 ├── api/
 │   ├── client.ts        # request(): la crida genèrica a l'API
 │   ├── directe.ts       # Crides del bloc 1
@@ -69,6 +71,7 @@ src/
 ```
 
 - Cada bloc toca les seves pàgines i el seu fitxer de `src/api/`. Així gairebé no hi ha conflictes.
+- **Sessió:** la pantalla `/login` (bloc 4) guarda el token, i `request()` l'envia sol a cada crida. Per saber qui hi ha connectat des de qualsevol pantalla: `const { user, isLoggedIn } = useSession()` (`src/hooks/useSession.ts`). Usuari de prova: `demo`, contrasenya `onpara123`.
 - Les crides a l'API van a `/api/...` i les connexions en directe a `/ws/...`. Vite les redirigeix al backend (vegeu `vite.config.ts`).
 - Per tenir dades a les pantalles, carrega les dades de prova al backend: `docker compose exec api python scripts/seed_demo.py`. El tren de prova amb retard és `demo-R11-0805` (http://localhost:5173/tren/demo-R11-0805).
 - Fes servir sempre les variables de `tokens.css` (`var(--accent)`, `var(--ink)`...) en lloc d'escriure colors a mà.

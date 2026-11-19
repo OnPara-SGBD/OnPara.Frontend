@@ -4,6 +4,7 @@ import { BottomNav } from './components/BottomNav'
 import { AfegirTrajectePage } from './pages/AfegirTrajecte'
 import { CarteraPage } from './pages/Cartera'
 import { IniciPage } from './pages/Inici'
+import { LoginPage } from './pages/Login'
 import { MapaPage } from './pages/Mapa'
 import { PerfilPage } from './pages/Perfil'
 import { ReportarPage } from './pages/Reportar'
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="perfil" element={<PerfilPage />} />
         </Route>
         <Route path="afegir" element={<AfegirTrajectePage />} />
+        <Route path="login" element={<LoginPage />} />
         <Route path="tren/:tripId" element={<TrenPage />} />
         <Route path="tren/:tripId/reportar" element={<ReportarPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
