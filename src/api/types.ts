@@ -191,6 +191,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trains/{trip_id}/forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Previsió del retard d'avui: Renfe, reports i històric (RF-39) */
+        get: operations["train_forecast_trains__trip_id__forecast_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ranking/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Viatgers amb més reputació (RF-29) */
+        get: operations["user_ranking_ranking_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ranking/trains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trens que arriben tard més sovint (RF-40) */
+        get: operations["train_ranking_ranking_trains_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reports més nous, per moderar-los (RF-41) */
+        get: operations["moderation_reports_admin_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reports/{report_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Eliminar un report (RF-41) */
+        delete: operations["remove_report_admin_reports__report_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Buscar usuaris (RF-41) */
+        get: operations["moderation_users_admin_users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/users/{user_id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Bloquejar un usuari (RF-41) */
+        post: operations["block_user_admin_users__user_id__block_post"];
+        /** Desbloquejar un usuari (RF-41) */
+        delete: operations["unblock_user_admin_users__user_id__block_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -223,6 +343,48 @@ export interface components {
              */
             max_delay_min: number | null;
         };
+        /** ForecastOut */
+        ForecastOut: {
+            /** Trip Id */
+            trip_id: string;
+            /** Late Threshold Min */
+            late_threshold_min: number;
+            /**
+             * Expected Delay Min
+             * @description Retard previst; null si no hi ha cap dada
+             */
+            expected_delay_min: number | null;
+            /**
+             * Late Probability
+             * @description Probabilitat d'arribar tard
+             */
+            late_probability: number | null;
+            /** Confidence */
+            confidence: ("alta" | "mitjana" | "baixa") | null;
+            /** Cancelled */
+            cancelled: boolean;
+            /**
+             * Official Min
+             * @description Retard que diu Renfe ara mateix
+             */
+            official_min: number | null;
+            /**
+             * Reports Min
+             * @description Mitjana ponderada dels reports dels últims 30 min
+             */
+            reports_min: number | null;
+            /** Reports Count */
+            reports_count: number;
+            /**
+             * History Avg Min
+             * @description Retard mitjà aquest dia de la setmana
+             */
+            history_avg_min: number | null;
+            /** History Late Ratio */
+            history_late_ratio: number | null;
+            /** History Days */
+            history_days: number;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -246,6 +408,43 @@ export interface components {
              */
             postgres: "ok" | "error";
         };
+        /** LateTrainOut */
+        LateTrainOut: {
+            /** Trip Id */
+            trip_id: string;
+            /**
+             * Route
+             * @example R11
+             */
+            route: string | null;
+            /**
+             * Departure
+             * @description Hora de sortida
+             * @example 08:05
+             */
+            departure: string | null;
+            /**
+             * Origin
+             * @example Girona
+             */
+            origin: string | null;
+            /**
+             * Destination
+             * @example Barcelona-Sants
+             */
+            destination: string | null;
+            /** Days With Data */
+            days_with_data: number;
+            /**
+             * Late Ratio
+             * @description Proporció de dies que ha arribat tard
+             */
+            late_ratio: number;
+            /** Avg Delay Min */
+            avg_delay_min: number;
+            /** Max Delay Min */
+            max_delay_min: number;
+        };
         /** LoginIn */
         LoginIn: {
             /**
@@ -258,6 +457,62 @@ export interface components {
              * @example onpara123
              */
             password: string;
+        };
+        /** ModerationReportOut */
+        ModerationReportOut: {
+            /** Id */
+            id: number;
+            /** Trip Id */
+            trip_id: string;
+            /** User Id */
+            user_id: number;
+            /** Username */
+            username: string;
+            /** Category */
+            category: string;
+            /** Observed Delay Min */
+            observed_delay_min: number | null;
+            /** Comment */
+            comment: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "per_confirmar" | "fiable" | "descartat" | "eliminat";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Confirmations */
+            confirmations: number;
+            /** Denials */
+            denials: number;
+        };
+        /** ModerationUserOut */
+        ModerationUserOut: {
+            /** Id */
+            id: number;
+            /** Username */
+            username: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "viatger" | "admin";
+            /** Blocked */
+            blocked: boolean;
+            /** Reports */
+            reports: number;
+            /** Evaluated */
+            evaluated: number;
+            /** Hits */
+            hits: number;
+            /**
+             * Reputation
+             * @description Calculada amb la fórmula a partir de l'historial
+             */
+            reputation: number;
         };
         /** MovementOut */
         MovementOut: {
@@ -316,6 +571,36 @@ export interface components {
              * @example 7
              */
             total: number;
+        };
+        /** RankedUserOut */
+        RankedUserOut: {
+            /**
+             * Position
+             * @example 1
+             */
+            position: number;
+            /** User Id */
+            user_id: number;
+            /**
+             * Username
+             * @example jordi
+             */
+            username: string;
+            /**
+             * Reputation
+             * @example 0.92
+             */
+            reputation: number;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "nou" | "poc_fiable" | "mitja" | "fiable" | "molt_fiable";
+            /**
+             * Evaluated
+             * @description Reports comprovats
+             */
+            evaluated: number;
         };
         /** RegisterIn */
         RegisterIn: {
@@ -490,6 +775,21 @@ export interface components {
             /** Updated At */
             updated_at?: string | null;
         };
+        /** TrainRankingOut */
+        TrainRankingOut: {
+            /**
+             * Days
+             * @description Dies que es miren enrere
+             */
+            days: number;
+            /** Late Threshold Min */
+            late_threshold_min: number;
+            /**
+             * Trains
+             * @description Del més impuntual al menys
+             */
+            trains: components["schemas"]["LateTrainOut"][];
+        };
         /** TrainStatsOut */
         TrainStatsOut: {
             /** Trip Id */
@@ -537,6 +837,18 @@ export interface components {
              * @enum {string}
              */
             role: "viatger" | "admin";
+        };
+        /** UserRankingOut */
+        UserRankingOut: {
+            /**
+             * Total
+             * @description Viatgers que hi ha al rànquing
+             */
+            total: number;
+            /** Top */
+            top: components["schemas"]["RankedUserOut"][];
+            /** @description La meva posició (si he iniciat sessió) */
+            me: components["schemas"]["RankedUserOut"] | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -934,6 +1246,259 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrainStatsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    train_forecast_trains__trip_id__forecast_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    user_ranking_ranking_users_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserRankingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    train_ranking_ranking_trains_get: {
+        parameters: {
+            query?: {
+                /** @description Dies enrere */
+                days?: number;
+                limit?: number;
+                /** @description Només una línia, per exemple R11 */
+                route?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainRankingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moderation_reports_admin_reports_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                include_removed?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationReportOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_report_admin_reports__report_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                report_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moderation_users_admin_users_get: {
+        parameters: {
+            query?: {
+                /** @description Part del nom d'usuari */
+                q?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationUserOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    block_user_admin_users__user_id__block_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationUserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unblock_user_admin_users__user_id__block_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModerationUserOut"];
                 };
             };
             /** @description Validation Error */

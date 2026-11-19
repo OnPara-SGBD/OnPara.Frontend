@@ -1,4 +1,4 @@
-import { LogOut, TrendingUp, Trophy } from 'lucide-react'
+import { ChevronRight, LogOut, ShieldCheck, TrendingUp, Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { Movement, Profile } from '../api/usuaris'
@@ -101,9 +101,9 @@ export function PerfilPage() {
                 {data.rank && (
                   <li>
                     <Trophy size={16} aria-hidden="true" />
-                    <span>
+                    <Link to="/ranking" className="reputation-facts__link">
                       <b>{ordinal(data.rank.position)}</b> de {data.rank.total} viatgers al rànquing
-                    </span>
+                    </Link>
                   </li>
                 )}
                 {data.reputation.next_level && data.reputation.hits_to_next && (
@@ -141,6 +141,23 @@ export function PerfilPage() {
           </section>
         </>
       )}
+
+      <nav className="profile-links" aria-label="Més">
+        <Link to="/ranking" className="button">
+          <span className="profile-links__label">
+            <Trophy size={18} aria-hidden="true" /> Rànquings de viatgers i trens
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+        {user.role === 'admin' && (
+          <Link to="/admin" className="button">
+            <span className="profile-links__label">
+              <ShieldCheck size={18} aria-hidden="true" /> Moderació
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        )}
+      </nav>
 
       <button type="button" className="button" onClick={signOut}>
         Tancar la sessió

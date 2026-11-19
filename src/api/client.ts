@@ -70,6 +70,7 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   if (!res.ok) {
     throw new ApiError(res.status, await errorMessage(res))
   }
+  if (res.status === 204) return undefined as T // sense contingut (per exemple, un DELETE)
   return (await res.json()) as T
 }
 

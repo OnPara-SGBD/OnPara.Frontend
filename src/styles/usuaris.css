@@ -351,3 +351,277 @@
   border-radius: 0;
   background: none;
 }
+
+/* --- Previsió de retard (RF-39), a la pantalla del tren --- */
+.forecast {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.forecast__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.forecast__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.forecast__confidence {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.forecast__main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+
+.forecast__value {
+  margin: 0;
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.forecast__value--late {
+  color: var(--accent);
+}
+
+.forecast__probability {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-2);
+}
+
+.forecast__sources {
+  margin: 0;
+  padding: 10px 0 0;
+  list-style: none;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.forecast__sources li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.forecast__sources b {
+  color: var(--ink);
+}
+
+/* --- Rànquings (RF-29, RF-40) i llista d'usuaris de moderació --- */
+.ranking {
+  margin: 0;
+  padding: 4px 16px;
+  list-style: none;
+}
+
+.ranking > li + li {
+  border-top: 1px solid var(--border);
+}
+
+.ranking__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 10px 0;
+}
+
+.ranking__row--link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.ranking__row--me {
+  margin: 0 -16px;
+  padding: 10px 16px;
+  background: var(--accent-soft);
+}
+
+.ranking__row--blocked .ranking__name {
+  color: var(--muted);
+}
+
+.ranking__pos {
+  width: 22px;
+  flex: none;
+  font-weight: 700;
+  text-align: center;
+  color: var(--muted);
+}
+
+.ranking__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.ranking__name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.ranking__you {
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.ranking__blocked {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.ranking__meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ranking__score {
+  flex: none;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.ranking__score--late {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: var(--accent);
+}
+
+.ranking__unit {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ranking__chevron {
+  flex: none;
+  color: var(--muted);
+}
+
+.ranking__gap {
+  padding: 2px 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+.late-bar {
+  display: block;
+  height: 6px;
+  margin: 3px 0 1px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+
+.late-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+/* Enllaços del perfil cap als rànquings i la moderació */
+.profile-links {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.profile-links .button {
+  justify-content: space-between;
+}
+
+/* --- Moderació (RF-41) ---
+   Amb dues classes (.button.button-small) perquè guanyin a .button de global.css */
+.button.button-small {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 14px;
+}
+
+.button.button-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.button.button-danger:disabled {
+  opacity: 0.6;
+}
+
+.moderation-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.card.moderation-card--flag {
+  border-color: var(--danger);
+  box-shadow: inset 4px 0 0 var(--danger);
+}
+
+.moderation-card__top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.moderation-card__comment {
+  margin: 0;
+  font-size: 15px;
+}
+
+.moderation-card__footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.moderation-card__votes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.moderation-card__actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.profile-links__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.reputation-facts__link {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

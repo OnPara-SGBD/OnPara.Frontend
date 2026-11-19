@@ -30,3 +30,36 @@ export const getTrainStats = (tripId: string, weekday?: number) =>
   request<TrainStats>(
     `/trains/${encodeURIComponent(tripId)}/stats${weekday === undefined ? '' : `?weekday=${weekday}`}`,
   )
+
+export type Forecast = components['schemas']['ForecastOut']
+
+/** Previsió del retard d'avui amb Renfe, els reports recents i l'històric (RF-39). */
+export const getForecast = (tripId: string) =>
+  request<Forecast>(`/trains/${encodeURIComponent(tripId)}/forecast`)
+
+export type UserRanking = components['schemas']['UserRankingOut']
+export type RankedUser = components['schemas']['RankedUserOut']
+export type TrainRanking = components['schemas']['TrainRankingOut']
+export type LateTrain = components['schemas']['LateTrainOut']
+
+/** Viatgers amb més reputació, i la meva posició si he iniciat sessió (RF-29). */
+export const getUserRanking = (limit = 10) => request<UserRanking>(`/ranking/users?limit=${limit}`)
+
+/** Trens que arriben tard més sovint els últims `days` dies (RF-40). */
+export const getTrainRanking = (days = 30, limit = 10) =>
+  request<TrainRanking>(`/ranking/trains?days=${days}&limit=${limit}`)
+
+// --- Moderació (RF-41), només administradors ---
+
+export type ModerationReport = components['schemas']['ModerationReportOut']
+export type ModerationUser = components['schemas']['ModerationUserOut']
+
+export const getModerationReports = () => request<ModerationReport[]>('/admin/reports?limit=50')
+
+export const removeReport = (reportId: number) =>
+  request<void>(`/admin/reports/${reportId}`, { method: 'DELETE' })
+
+export const searchUsers = (q: string) => request<ModerationUser[]>(`/admin/users?q=${encodeURIComponent(q)}`)
+
+export const setUserBlocked = (userId: number, blocked: boolean) =>
+  request<ModerationUser>(`/admin/users/${userId}/block`, { method: blocked ? 'POST' : 'DELETE' })
