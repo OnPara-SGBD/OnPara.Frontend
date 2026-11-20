@@ -179,7 +179,13 @@ export function CarteraPage() {
 
           {/* Els habituals i els consultats, sempre a la vista a sota */}
           <section className="stack" aria-label="Habituals">
-            <h2 className="section-label">Habituals</h2>
+            <div className="section-head">
+              <h2 className="section-label">Habituals</h2>
+              {/* Un habitual es fa des d'Afegir bitllet: es tria el tren i "Repetir-lo cada setmana" */}
+              <Link to="/afegir" className="section-head__action">
+                <Plus size={14} aria-hidden="true" /> Nou habitual
+              </Link>
+            </div>
             {!habituals.data || habituals.data.length === 0 ? (
               <p className="subtitle wallet-note">
                 Encara no en tens cap. A <Link to="/afegir">Afegir bitllet</Link>, tria un tren i prem «Repetir-lo

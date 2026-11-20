@@ -509,7 +509,12 @@ button.badge--muted {
 
 .ticket__delete {
   position: relative;
-  z-index: 1;
+  z-index: 1; /* per sobre de l'enllaç de la targeta... */
+}
+
+/* ...però només dins la targeta: amb isolation, la paperera no passa per sobre del menú de sota */
+.ticket {
+  isolation: isolate;
 }
 
 .ticket:hover {
@@ -913,4 +918,21 @@ button.badge--muted {
 
 .wallet-empty .subtitle {
   margin: 0;
+}
+
+/* Títol d'apartat amb una acció a la dreta ("Nou habitual") */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-head__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-deep);
 }
