@@ -3,7 +3,7 @@ import { ArrowUpDown, Eye, Plus } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { ApiError } from '../api/client'
-import { addTicket, findTrips, type StationRef, type TripOption } from '../api/trajectes'
+import { addTicket, findNextTrip, findTrips, type StationRef, type TripOption } from '../api/trajectes'
 import { PageHeader } from '../components/PageHeader'
 import { ScanTicket } from '../components/ScanTicket'
 import { StationPicker } from '../components/StationPicker'
@@ -58,6 +58,50 @@ function TripChoice({ trip, selected, onSelect }: { trip: TripOption; selected: 
         </span>
       </button>
     </li>
+  )
+}
+
+/**
+ * Quan no hi ha trens: diu quin és el proper tren disponible (fins a 14 dies endavant) i hi porta,
+ * o que no n'hi ha cap si les dues estacions no tenen cap tren directe.
+ */
+function NoTrips(props: {
+  from: string
+  to: string
+  day?: string
+  hour: string
+  isToday: boolean
+  onGo: (trip: TripOption) => void
+}) {
+  const { from, to, day, hour, isToday, onGo } = props
+  const next = useQuery({
+    queryKey: ['next-trip', from, to, day, hour],
+    queryFn: () => findNextTrip(from, to, day, hour || undefined),
+  })
+  const when = isToday && !hour ? 'Avui ja no queden trens' : `No hi ha trens ${isToday ? 'avui' : 'aquest dia'}${hour ? ` a partir de les ${hour}` : ''}`
+
+  return (
+    <div className="card no-trips">
+      <p className="no-trips__title">{when}.</p>
+      {next.isPending && <p className="subtitle">Buscant el proper tren…</p>}
+      {next.isSuccess && next.data && (
+        <>
+          <p className="subtitle">
+            El proper tren disponible és el de <strong>{dayLabel(next.data.service_date).toLowerCase()}</strong> a les{' '}
+            <strong className="mono">{next.data.departure}</strong> (arriba a les {next.data.arrival}).
+          </p>
+          <button type="button" className="button" onClick={() => onGo(next.data!)}>
+            Veure aquest tren
+          </button>
+        </>
+      )}
+      {next.isSuccess && !next.data && (
+        <p className="subtitle">
+          No n’hi ha cap: entre aquestes dues estacions no hi passa cap tren directe en els propers 14 dies. Si són
+          de línies diferents, cal fer transbord (de moment OnPara només mostra trens directes).
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -213,13 +257,21 @@ export function AfegirTrajectePage() {
           {tripsQuery.isPending && <p className="subtitle">Buscant trens…</p>}
           {tripsQuery.isError && <p className="form-error">No s’han pogut carregar els trens.</p>}
           {tripsQuery.isSuccess && trips.length === 0 && (
-            <div className="card">
-              <p className="subtitle">
-                {isToday && !hour ? 'Avui ja no queda' : 'Aquest dia no hi ha'} cap tren directe entre aquestes dues
-                estacions{hour ? ` a partir de les ${hour}` : ''}. Si són de línies diferents, cal fer transbord: de
-                moment OnPara només mostra trens directes.
-              </p>
-            </div>
+            <NoTrips
+              from={origin!.stop_id}
+              to={destination!.stop_id}
+              day={isToday ? undefined : day}
+              hour={hour}
+              isToday={isToday}
+              onGo={(trip) =>
+                update({
+                  date: trip.service_date > today ? trip.service_date : null,
+                  after: `${trip.departure.slice(0, 2)}:00`,
+                  at: trip.departure,
+                  trip: null,
+                })
+              }
+            />
           )}
           <ul className="trip-choices" role="radiogroup" aria-label="Trens disponibles">
             {trips.map((trip) => (

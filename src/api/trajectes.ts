@@ -26,6 +26,14 @@ export function findTrips(from: string, to: string, day?: string, after?: string
   return request<TripOption[]>(`/trips?${params.toString()}`)
 }
 
+/** El proper tren disponible a partir del dia i l'hora, fins a 14 dies endavant. null = no n'hi ha cap. */
+export function findNextTrip(from: string, to: string, day?: string, after?: string) {
+  const params = new URLSearchParams({ from, to })
+  if (day) params.set('date', day)
+  if (after) params.set('after', after)
+  return request<TripOption | null>(`/trips/next?${params.toString()}`)
+}
+
 /** Els últims trajectes consultats sense guardar, amb el proper tren de cadascun (RF-10). */
 export const getRecentSearches = () => request<RecentSearch[]>('/trips/recent')
 

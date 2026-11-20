@@ -553,3 +553,19 @@ button.badge--muted {
   background: var(--danger);
   color: #fff;
 }
+
+/* Quan no hi ha trens: el proper disponible */
+.no-trips {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.no-trips__title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.no-trips .subtitle {
+  margin: 0;
+}

@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips/next": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** El proper tren disponible d'un trajecte, fins a 14 dies endavant (RF-05) */
+        get: operations["next_trip_trips_next_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trips": {
         parameters: {
             query?: never;
@@ -1419,6 +1436,44 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecentSearchOut"][];
+                };
+            };
+        };
+    };
+    next_trip_trips_next_get: {
+        parameters: {
+            query: {
+                /** @description stop_id de l'origen */
+                from: string;
+                /** @description stop_id de la destinació */
+                to: string;
+                /** @description Des de quin dia (per defecte, avui) */
+                date?: string | null;
+                /** @description Des de quina hora d'aquell dia, HH:MM (per defecte, ara) */
+                after?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOptionOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
