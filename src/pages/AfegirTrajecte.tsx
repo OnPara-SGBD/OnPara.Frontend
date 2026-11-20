@@ -6,6 +6,7 @@ import { ApiError } from '../api/client'
 import { addTicket, findNextTrip, findTrips, type StationRef, type TripOption } from '../api/trajectes'
 import { HabitualForm } from '../components/HabitualForm'
 import { HorariSpeed } from '../components/HorariSpeed'
+import { useSession } from '../hooks/useSession'
 import { PageHeader } from '../components/PageHeader'
 import { ScanTicket } from '../components/ScanTicket'
 import { StationPicker } from '../components/StationPicker'
@@ -111,6 +112,7 @@ function NoTrips(props: {
 export function AfegirTrajectePage() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const isAdmin = useSession().user?.role === 'admin'
 
   // Tot el que tria l'usuari va a l'adreça (?from=…&to=…&date=…&after=…&trip=…), no a la memòria.
   // Així, si consulta un tren i torna enrere, ho troba tal com ho havia deixat (i l'enllaç es pot compartir).
@@ -285,7 +287,8 @@ export function AfegirTrajectePage() {
               />
             ))}
           </ul>
-          {tripsQuery.data?.horari && trips.length > 0 && (
+          {/* D'on surt l'horari (Redis o PostgreSQL) i quant tarda: només per als administradors, per a la demo */}
+          {isAdmin && tripsQuery.data?.horari && trips.length > 0 && (
             <HorariSpeed
               horari={tripsQuery.data.horari}
               from={origin!.stop_id}
