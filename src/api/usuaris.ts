@@ -14,6 +14,22 @@ export const register = (credentials: Credentials) =>
 export const login = (credentials: Credentials) =>
   request<Session>('/auth/login', { method: 'POST', body: JSON.stringify(credentials) })
 
+export type AuthProviders = components['schemas']['AuthProvidersOut']
+export type GoogleLoginResult = components['schemas']['GoogleLoginOut']
+
+/** Maneres d'entrar que ofereix el servidor: Google (si té Client ID) i el compte de demo. */
+export const getAuthProviders = () => request<AuthProviders>('/auth/providers')
+
+/**
+ * Entra amb el token que ha donat Google. La primera vegada torna `needs_username`
+ * amb una proposta d'àlies: s'ha de tornar a cridar amb el mateix token i l'àlies triat.
+ */
+export const googleLogin = (credential: string, username?: string) =>
+  request<GoogleLoginResult>('/auth/google', { method: 'POST', body: JSON.stringify({ credential, username }) })
+
+/** Entra amb el compte de demo (botó "Prova-la"). */
+export const demoLogin = () => request<Session>('/auth/demo', { method: 'POST' })
+
 /** Qui ha iniciat la sessió. Falla amb 401 si no n'hi ha cap. */
 export const me = () => request<User>('/auth/me')
 

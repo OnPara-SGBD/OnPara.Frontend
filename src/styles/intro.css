@@ -1,0 +1,262 @@
+/* Bloc 4 · Animació d'entrada (TrainIntro.tsx)
+ *
+ * Línia de temps (3,5 s en total, TOTAL_MS al component):
+ *   0,00 s  apareix la via de nit
+ *   0,25 s  el tren arrenca des de l'horitzó (2,5 s, cada cop més ràpid: escala 1/distància)
+ *   2,75 s  arriba a la pantalla: cop, fars encesos i flaix
+ *   2,85 s  el tren s'obre per la meitat com unes portes (0,7 s) i deixa veure l'entrada
+ *
+ * Només s'animen transform i opacity, que el navegador mou sense recalcular la pàgina.
+ */
+
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow: hidden;
+  cursor: pointer;
+  /* Fons negre des del primer moment perquè no es vegi l'entrada abans d'hora;
+     es fa transparent quan el tren s'obre */
+  background: #0b0c10;
+  animation: intro-bg-out 0.3s ease-out 2.78s forwards;
+  transition: opacity 0.26s ease;
+}
+
+.intro--leaving {
+  opacity: 0;
+}
+
+.intro__scene {
+  position: absolute;
+  inset: 0;
+  animation:
+    intro-fade-in 0.45s ease-out both,
+    intro-scene-out 0.3s ease-out 2.78s forwards;
+}
+
+.intro__track {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* La llum dels fars que creix a mesura que el tren s'acosta */
+.intro__glare {
+  position: absolute;
+  left: 50%;
+  top: 40vh;
+  top: 40dvh;
+  width: 120vmax;
+  height: 120vmax;
+  margin: -60vmax 0 0 -60vmax;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(255 236 196 / 0.55), rgb(255 190 120 / 0.12) 45%, transparent);
+  transform: scale(0.08);
+  opacity: 0;
+  animation: intro-glare 2.5s cubic-bezier(0.85, 0, 1, 1) 0.25s forwards;
+}
+
+/* El tren: el peu de davant al punt de fuga i, a mesura que s'acosta, més gran i més avall.
+   Mida final: una mica més alt que la pantalla. */
+.intro__train {
+  position: absolute;
+  left: 50%;
+  top: 40vh;
+  top: 40dvh;
+  height: 105vh;
+  height: 105dvh;
+  aspect-ratio: 240 / 260;
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -100%) translateY(2.3dvh) scale(0.036);
+  animation: intro-arrive 2.5s linear 0.25s forwards;
+}
+
+.intro__rumble {
+  position: absolute;
+  inset: 0;
+  animation:
+    intro-rumble 0.1s steps(2) 0.25s 25,
+    intro-thud 0.24s ease-out 2.75s;
+}
+
+.intro__half {
+  position: absolute;
+  inset: 0;
+}
+
+.intro__half--left {
+  clip-path: inset(0 calc(50% - 0.5px) 0 0);
+  animation: intro-door-left 0.7s cubic-bezier(0.65, 0, 0.25, 1) 2.85s forwards;
+}
+
+.intro__half--right {
+  clip-path: inset(0 0 0 50%);
+  animation: intro-door-right 0.7s cubic-bezier(0.65, 0, 0.25, 1) 2.85s forwards;
+}
+
+.intro__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.intro__lamps {
+  opacity: 0.6;
+  animation: intro-lamps 0.3s ease-out 2.6s forwards;
+}
+
+.intro__flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 70%, #fffaf0, rgb(255 236 200 / 0.6) 60%, rgb(255 220 170 / 0.2));
+  opacity: 0;
+  pointer-events: none;
+  animation: intro-flash 0.4s ease-out 2.72s;
+}
+
+.intro__skip {
+  position: absolute;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 0.25);
+  border-radius: 999px;
+  background: rgb(0 0 0 / 0.35);
+  color: rgb(255 255 255 / 0.85);
+  font: 600 14px var(--font-sans);
+  cursor: pointer;
+  opacity: 0;
+  animation:
+    intro-fade-in 0.4s ease-out 0.6s forwards,
+    intro-scene-out 0.3s ease-in 2.75s forwards;
+}
+
+/* La pantalla d'entrar, que hi ha darrere, s'acosta una mica quan s'obren les portes */
+.login--from-intro {
+  animation: intro-login-in 0.75s cubic-bezier(0.2, 0.7, 0.2, 1) 2.85s both;
+}
+
+@keyframes intro-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-scene-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes intro-bg-out {
+  to {
+    background-color: transparent;
+  }
+}
+
+/* Escala = 1/distància, amb la distància baixant de 28 a 1 a velocitat constant.
+   El peu baixa 63 % de la pantalla × escala. */
+@keyframes intro-arrive {
+  0% {
+    transform: translate(-50%, -100%) translateY(2.3dvh) scale(0.036);
+  }
+  30% {
+    transform: translate(-50%, -100%) translateY(3.2dvh) scale(0.05);
+  }
+  55% {
+    transform: translate(-50%, -100%) translateY(4.8dvh) scale(0.076);
+  }
+  72% {
+    transform: translate(-50%, -100%) translateY(7.4dvh) scale(0.117);
+  }
+  84% {
+    transform: translate(-50%, -100%) translateY(11.8dvh) scale(0.188);
+  }
+  91% {
+    transform: translate(-50%, -100%) translateY(18.4dvh) scale(0.29);
+  }
+  95% {
+    transform: translate(-50%, -100%) translateY(26.9dvh) scale(0.43);
+  }
+  98% {
+    transform: translate(-50%, -100%) translateY(41dvh) scale(0.65);
+  }
+  100% {
+    transform: translate(-50%, -100%) translateY(63dvh) scale(1);
+  }
+}
+
+@keyframes intro-rumble {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(0.35%);
+  }
+}
+
+@keyframes intro-thud {
+  0% {
+    transform: translateY(0);
+  }
+  35% {
+    transform: translateY(1.2%);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+@keyframes intro-glare {
+  to {
+    transform: scale(1.4);
+    opacity: 1;
+  }
+}
+
+@keyframes intro-lamps {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes intro-flash {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Mitja pantalla i una mica més: així cada meitat surt del tot, al mòbil i a l'ordinador */
+@keyframes intro-door-left {
+  to {
+    transform: translateX(-56vw);
+  }
+}
+
+@keyframes intro-door-right {
+  to {
+    transform: translateX(56vw);
+  }
+}
+
+@keyframes intro-login-in {
+  from {
+    transform: scale(0.94);
+    opacity: 0.5;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}

@@ -140,6 +140,61 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/providers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Maneres d'entrar que ofereix el servidor */
+        get: operations["auth_providers_auth_providers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/google": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Entrar amb Google
+         * @description La primera vegada, sense `username`, retorna `needs_username` i una proposta d'àlies.
+         *     L'app la mostra, l'usuari la confirma o la canvia i es torna a cridar amb el mateix `credential`.
+         */
+        post: operations["google_login_auth_google_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/demo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Entrar amb el compte de demo */
+        post: operations["demo_login_auth_demo_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/me": {
         parameters: {
             query?: never;
@@ -315,6 +370,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AuthProvidersOut */
+        AuthProvidersOut: {
+            /**
+             * Google Client Id
+             * @description Client ID per al botó de Google; null si no està configurat
+             */
+            google_client_id: string | null;
+            /**
+             * Demo
+             * @description Si surt el botó de provar l'app amb el compte de demo
+             */
+            demo: boolean;
+        };
         /** CheckinOut */
         CheckinOut: {
             /** Trip Id */
@@ -384,6 +452,28 @@ export interface components {
             history_late_ratio: number | null;
             /** History Days */
             history_days: number;
+        };
+        /** GoogleLoginIn */
+        GoogleLoginIn: {
+            /**
+             * Credential
+             * @description ID token que dona Google a l'app
+             */
+            credential: string;
+            /** Username */
+            username?: string | null;
+        };
+        /** GoogleLoginOut */
+        GoogleLoginOut: {
+            /** @description La sessió, o null si ha de triar un àlies */
+            session: components["schemas"]["SessionOut"] | null;
+            /** Needs Username */
+            needs_username: boolean;
+            /**
+             * Suggestion
+             * @description Àlies proposat a partir del correu (només si needs_username)
+             */
+            suggestion: string | null;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1182,6 +1272,114 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    auth_providers_auth_providers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthProvidersOut"];
+                };
+            };
+        };
+    };
+    google_login_auth_google_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoogleLoginIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoogleLoginOut"];
+                };
+            };
+            /** @description El token de Google no és vàlid */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Compte bloquejat */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description L'àlies triat ja existeix */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Google no està configurat al servidor */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    demo_login_auth_demo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Desactivat */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
