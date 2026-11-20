@@ -207,7 +207,8 @@ export interface paths {
         delete: operations["delete_habitual_habituals__habitual_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Canviar els dies o l'avís d'un habitual (RF-07) */
+        patch: operations["update_habitual_habituals__habitual_id__patch"];
         trace?: never;
     };
     "/avisos": {
@@ -796,6 +797,23 @@ export interface components {
             weekdays: number[];
             /** Remind Min */
             remind_min: number;
+        };
+        /**
+         * HabitualPatch
+         * @description Què es pot canviar d'un habitual: els dies i l'avís. Per canviar de tren (l'hora), se'n fa un de nou.
+         */
+        HabitualPatch: {
+            /**
+             * Weekdays
+             * @example [
+             *       0,
+             *       2,
+             *       4
+             *     ]
+             */
+            weekdays?: number[] | null;
+            /** Remind Min */
+            remind_min?: number | null;
         };
         /** HealthOut */
         HealthOut: {
@@ -2080,6 +2098,46 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    update_habitual_habituals__habitual_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                habitual_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitualPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitualOut"];
+                };
+            };
+            /** @description No és teu */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cap dia triat surt un tren a aquella hora */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

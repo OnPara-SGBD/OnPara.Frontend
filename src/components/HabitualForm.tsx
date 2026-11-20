@@ -5,9 +5,8 @@ import { useState } from 'react'
 import { ApiError } from '../api/client'
 import { addHabitual, type StationRef, type TripOption } from '../api/trajectes'
 import { askNotificationPermission } from '../hooks/useAvisos'
-import { WEEKDAYS, weekdayOf } from '../lib/trajectes'
-
-const REMIND_OPTIONS = [0, 5, 10, 15, 30]
+import { weekdayOf } from '../lib/trajectes'
+import { RemindSelect, WeekdayPicker } from './HabitualFields'
 
 /**
  * Bloc 2 · "Repetir-lo cada setmana" (RF-07): els dies que triïs, el tren d'aquesta hora
@@ -63,37 +62,13 @@ export function HabitualForm({
     )
   }
 
-  const toggle = (day: number) =>
-    setDays((current) => (current.includes(day) ? current.filter((d) => d !== day) : [...current, day].sort()))
-
   return (
     <section className="card habitual-form" aria-label="Fer-lo habitual">
       <p className="habitual-form__title">
         <Repeat size={16} aria-hidden="true" /> El de les <span className="mono">{trip.departure}</span>, cada…
       </p>
-      <div className="weekday-chips" role="group" aria-label="Dies de la setmana">
-        {WEEKDAYS.map((label, day) => (
-          <button
-            key={label}
-            type="button"
-            className={`weekday-chip ${days.includes(day) ? 'weekday-chip--on' : ''}`}
-            aria-pressed={days.includes(day)}
-            onClick={() => toggle(day)}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-      <label className="field">
-        <span className="field__label">Avisa’m abans de sortir</span>
-        <select className="input" value={remind} onChange={(event) => setRemind(Number(event.target.value))}>
-          {REMIND_OPTIONS.map((minutes) => (
-            <option key={minutes} value={minutes}>
-              {minutes === 0 ? 'No m’avisis' : `${minutes} min abans`}
-            </option>
-          ))}
-        </select>
-      </label>
+      <WeekdayPicker value={days} onChange={setDays} />
+      <RemindSelect value={remind} onChange={setRemind} />
       <p className="subtitle habitual-form__hint">
         Cada dia triat, el tren de les {trip.departure} anirà sol a la cartera.
       </p>

@@ -829,3 +829,11 @@ button.badge--muted {
   color: var(--ink-2);
   border: 1px dashed var(--muted);
 }
+
+/* Editar un habitual a la Cartera */
+.habitual-card__edit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 14px 14px;
+}

@@ -114,6 +114,12 @@ export const getHabituals = () => request<Habitual[]>('/habituals')
 export const addHabitual = (body: HabitualIn) =>
   request<Habitual>('/habituals', { method: 'POST', body: JSON.stringify(body) })
 
+export type HabitualPatch = components['schemas']['HabitualPatch']
+
+/** Canviar els dies o l'avís d'un habitual. 422 si cap dia triat surt un tren a aquella hora. */
+export const updateHabitual = (id: number, body: HabitualPatch) =>
+  request<Habitual>(`/habituals/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+
 /** Deixar de fer-lo habitual (els bitllets que ja havia posat a la cartera s'hi queden). */
 export async function deleteHabitual(id: number): Promise<void> {
   const token = getToken()
