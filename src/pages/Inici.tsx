@@ -6,8 +6,8 @@ import { getTickets, type Ticket } from '../api/trajectes'
 import { ApiStatus } from '../components/ApiStatus'
 import { AvisBanner } from '../components/AvisBanner'
 import { CheckinButton } from '../components/CheckinButton'
-import { Pending } from '../components/Pending'
 import { ProfileChip } from '../components/ProfileChip'
+import { TravellerReports } from '../components/TravellerReports'
 import { useSession } from '../hooks/useSession'
 import { addToHhmm, delayMinutes, delayText, formatAgo, formatMinutes, lineColor, shiftTime } from '../lib/trajectes'
 import '../styles/trajectes.css'
@@ -132,6 +132,7 @@ export function IniciPage() {
       {tickets.isError && <p className="form-error">No s’ha pogut carregar la cartera.</p>}
 
       {today && <MyTrainCard ticket={today} />}
+      {today && <TravellerReports tripId={today.trip_id} />}
 
       {isLoggedIn && tickets.isSuccess && !today && (
         <section className="card">
@@ -144,8 +145,6 @@ export function IniciPage() {
           )}
         </section>
       )}
-
-      <Pending items={[{ text: 'Què diuen els viatgers (Fiable / Per confirmar)', req: 'RF-27' }]} />
 
       <Link to="/afegir" className="button button-primary">
         <Plus size={20} aria-hidden="true" /> Afegir trajecte

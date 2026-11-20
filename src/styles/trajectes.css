@@ -746,3 +746,86 @@ button.badge--muted {
 .my-train__nodata strong {
   font-size: 22px;
 }
+
+/* --- Inici: què diuen els viatgers (RF-27) --- */
+.traveller-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.traveller-reports__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.traveller-reports__all {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-deep);
+}
+
+.traveller-reports__empty {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.traveller-reports__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.traveller-report {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+}
+
+.traveller-report:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.traveller-report__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.traveller-report__comment {
+  margin: 0;
+}
+
+.traveller-report__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.badge--trusted {
+  background: var(--trusted-bg);
+  color: var(--trusted-ink);
+}
+
+.badge--pending {
+  background: var(--surface-2);
+  color: var(--ink-2);
+  border: 1px dashed var(--muted);
+}
