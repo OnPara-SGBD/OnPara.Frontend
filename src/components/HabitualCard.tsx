@@ -43,9 +43,11 @@ export function HabitualCard({ habitual, onDelete }: { habitual: Habitual; onDel
   return (
     <li className="ticket habitual-card">
       <div className="ticket__head">
-        <Repeat size={14} aria-hidden="true" />
-        <span className="ticket__day">{weekdaysText(habitual.weekdays)}</span>
         <span className="ticket__badges">
+          <span className="badge badge--muted">
+            <Repeat size={13} aria-hidden="true" />
+            {weekdaysText(habitual.weekdays)}
+          </span>
           <span className="badge badge--muted">
             {habitual.remind_min > 0 ? <Bell size={13} aria-hidden="true" /> : <BellOff size={13} aria-hidden="true" />}
             {habitual.remind_min > 0 ? `Avís ${habitual.remind_min} min abans` : 'Sense avís'}

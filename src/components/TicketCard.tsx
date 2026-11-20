@@ -43,14 +43,23 @@ function durationMin(ticket: Ticket): number | null {
  * Bloc 2 · Un trajecte de la cartera. Tota la targeta obre el tren; la paperera, a sobre, demana treure'l
  * (la confirmació la fa la Cartera amb una finestra pròpia, ConfirmDialog).
  */
-export function TicketCard({ ticket, onDelete }: { ticket: Ticket; onDelete: () => void }) {
+export function TicketCard({
+  ticket,
+  onDelete,
+  showDay = true,
+}: {
+  ticket: Ticket
+  onDelete: () => void
+  /** A l'apartat "Avui" no cal repetir el dia a cada targeta */
+  showDay?: boolean
+}) {
   const past = ticket.when === 'anterior'
   const arrivalLate = past ? null : shiftTime(ticket.arrival_at, ticket.live?.delay_s)
 
   return (
     <li className={`ticket ${past ? 'ticket--past' : ''}`}>
       <div className="ticket__head">
-        <span className="ticket__day">{dayLabel(ticket.service_date)}</span>
+        {showDay && <span className="ticket__day">{dayLabel(ticket.service_date)}</span>}
         <span className="ticket__badges">
           {badges(ticket).map((badge) => {
             const Icon = badge.icon ? ICONS[badge.icon] : null

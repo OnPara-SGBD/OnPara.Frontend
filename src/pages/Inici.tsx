@@ -8,6 +8,7 @@ import { AvisBanner } from '../components/AvisBanner'
 import { CheckinButton } from '../components/CheckinButton'
 import { ProfileChip } from '../components/ProfileChip'
 import { TravellerReports } from '../components/TravellerReports'
+import { useExpiredSession } from '../hooks/useExpiredSession'
 import { useSession } from '../hooks/useSession'
 import { addToHhmm, delayMinutes, delayText, formatAgo, formatMinutes, lineColor, shiftTime } from '../lib/trajectes'
 import '../styles/trajectes.css'
@@ -103,6 +104,7 @@ export function IniciPage() {
     enabled: isLoggedIn,
     refetchInterval: 30_000, // el retard es torna a llegir cada 30 s (RF-11)
   })
+  useExpiredSession(tickets.error)
   const today = tickets.data?.find((t) => t.when === 'avui')
   const upcoming = tickets.data?.find((t) => t.when === 'proper')
 

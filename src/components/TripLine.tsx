@@ -1,4 +1,8 @@
-import { formatDuration, lineColor } from '../lib/trajectes'
+import { lineColor } from '../lib/trajectes'
+
+/** Durada curta, perquè hi càpiga al mòbil: "1 h 19", "45 min". */
+const shortDuration = (minutes: number) =>
+  minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')}`
 
 type Props = {
   departure: string | null
@@ -29,19 +33,20 @@ export function TripLine({ departure, arrival, arrivalLate, origin, destination,
         <span className="trip-line__time mono">{departure ?? '—'}</span>
         {origin && <span className="trip-line__station">{origin}</span>}
       </div>
-      <div className="trip-line__track" aria-hidden={!route}>
-        <span className="trip-line__dot" />
-        <span className="trip-line__rail" />
-        {route && (
-          <span className="trip-line__label">
+      {/* La línia amb el color i el nom; la durada, a sota (al mòbil no hi cap tot en una fila) */}
+      <div className="trip-line__middle">
+        <div className="trip-line__track">
+          <span className="trip-line__dot" />
+          <span className="trip-line__rail" />
+          {route && (
             <span className="line-tag" style={{ background: color }}>
               {route}
             </span>
-            {durationMin ? <span className="trip-line__duration">{formatDuration(durationMin)}</span> : null}
-          </span>
-        )}
-        <span className="trip-line__rail" />
-        <span className="trip-line__dot" />
+          )}
+          <span className="trip-line__rail" />
+          <span className="trip-line__dot" />
+        </div>
+        {durationMin ? <span className="trip-line__duration">{shortDuration(durationMin)}</span> : null}
       </div>
       <div className="trip-line__end trip-line__end--right">
         {/* Amb retard: l'hora nova a dalt i la programada, ratllada, a sota (al mòbil no hi caben de costat) */}

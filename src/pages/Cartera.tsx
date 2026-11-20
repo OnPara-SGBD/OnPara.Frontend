@@ -17,6 +17,7 @@ import { AvisBanner } from '../components/AvisBanner'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { HabitualCard } from '../components/HabitualCard'
 import { TicketCard, TicketLine } from '../components/TicketCard'
+import { useExpiredSession } from '../hooks/useExpiredSession'
 import { useSession } from '../hooks/useSession'
 import { dayLabel, delayText, todayIso } from '../lib/trajectes'
 import '../styles/trajectes.css'
@@ -45,20 +46,12 @@ function RecentRow({ search }: { search: RecentSearch }) {
   )
 }
 
-type View = 'avui' | 'propers' | 'habituals' | 'consultats' | 'anteriors'
+type View = 'avui' | 'propers' | 'anteriors'
 
-/** Què es diu quan un apartat és buit, i potser un botó per anar a un altre. */
-function EmptyTab({ text, action }: { text: string; action?: [string, () => void] }) {
-  return (
-    <div className="card wallet-empty">
-      <p className="subtitle">{text}</p>
-      {action && (
-        <button type="button" className="button" onClick={action[1]}>
-          {action[0]}
-        </button>
-      )}
-    </div>
-  )
+const EMPTY: Record<View, string> = {
+  avui: 'Avui no tens cap tren pendent.',
+  propers: 'No tens cap tren guardat per als propers dies.',
+  anteriors: 'Els trens dels últims 14 dies, amb el retard amb què van arribar, sortiran aquí.',
 }
 
 /** Per ordenar per hora de sortida. departure_at ja té en compte els trens de després de mitjanit. */
@@ -71,6 +64,7 @@ export function CarteraPage() {
   const tickets = useQuery({ queryKey: ['tickets'], queryFn: getTickets, enabled: isLoggedIn, refetchInterval: 30_000 })
   const recent = useQuery({ queryKey: ['recent-searches'], queryFn: getRecentSearches, enabled: isLoggedIn })
   const habituals = useQuery({ queryKey: ['habituals'], queryFn: getHabituals, enabled: isLoggedIn })
+  useExpiredSession(tickets.error, recent.error, habituals.error)
   const [habitualToDelete, setHabitualToDelete] = useState<Habitual | null>(null)
   const removeHabitual = useMutation({
     mutationFn: deleteHabitual,
@@ -96,26 +90,26 @@ export function CarteraPage() {
   const todays = all.filter((t) => t.when !== 'anterior' && t.service_date <= today)
   const upcoming = all.filter((t) => t.when !== 'anterior' && t.service_date > today)
   const past = all.filter((t) => t.when === 'anterior').reverse()
-  // Quin apartat es veu: a l'adreça (?vista=propers), perquè en tornar enrere d'un tren hi siguis encara
+  // Quins bitllets es veuen: a l'adreça (?vista=propers), perquè en tornar enrere d'un tren hi siguis encara
   const [params, setParams] = useSearchParams()
   const hasAlert = (list: Ticket[]) => list.some((t) => t.reports > 0 || t.live?.status === 'cancellat')
   const tabs: { key: View; label: string; count: number; alert?: boolean }[] = [
     { key: 'avui', label: 'Avui', count: todays.length, alert: hasAlert(todays) },
     { key: 'propers', label: 'Propers', count: upcoming.length },
-    { key: 'habituals', label: 'Habituals', count: habituals.data?.length ?? 0 },
-    { key: 'consultats', label: 'Consultats', count: recent.data?.length ?? 0 },
     { key: 'anteriors', label: 'Anteriors', count: past.length },
   ]
   const asked = params.get('vista') as View | null
-  // Si no se n'ha triat cap: avui, si n'hi ha; si no, els propers
+  // Si no se n'ha triat cap: avui si n'hi ha; si no, els propers
   const view: View =
     asked && tabs.some((tab) => tab.key === asked) ? asked : todays.length || !upcoming.length ? 'avui' : 'propers'
   const setView = (next: View) => setParams({ vista: next }, { replace: true })
+  const shown = view === 'avui' ? todays : view === 'propers' ? upcoming : past
 
   const card = (t: Ticket) => (
     <TicketCard
       key={t.id}
       ticket={t}
+      showDay={view !== 'avui'}
       onDelete={() => {
         remove.reset()
         setToDelete(t)
@@ -145,84 +139,79 @@ export function CarteraPage() {
 
       {isLoggedIn && (
         <>
-          {/* Un apartat a la vegada, amb quants n'hi ha a cadascun: no cal baixar per trobar-ne un */}
-          <div className="wallet-tabs" role="tablist" aria-label="Apartats de la cartera">
-            {tabs.map((tab) => (
-              <button
-                key={tab.key}
-                type="button"
-                role="tab"
-                id={`tab-${tab.key}`}
-                aria-selected={view === tab.key}
-                aria-controls="wallet-panel"
-                className={`wallet-tab ${view === tab.key ? 'wallet-tab--on' : ''}`}
-                onClick={() => setView(tab.key)}
-              >
-                {tab.label}
-                <span className="wallet-tab__count">{tab.count}</span>
-                {tab.alert && <span className="wallet-tab__alert" aria-label="hi ha incidències" />}
-              </button>
-            ))}
-          </div>
-
-          <section id="wallet-panel" role="tabpanel" aria-labelledby={`tab-${view}`} className="stack">
-            {tickets.isPending && <p className="subtitle">Carregant…</p>}
-
-            {view === 'avui' &&
-              tickets.isSuccess &&
-              (todays.length === 0 ? (
-                <EmptyTab
-                  text="Avui no tens cap tren pendent."
-                  action={upcoming.length > 0 ? ['Veure els propers', () => setView('propers')] : undefined}
-                />
-              ) : (
-                <ul className="ticket-list">{todays.map(card)}</ul>
+          {/* Els bitllets: avui, els propers dies o els anteriors, un a la vegada */}
+          <section className="stack" aria-label="Els teus bitllets">
+            <div className="wallet-switch" role="tablist" aria-label="Quins bitllets">
+              {tabs.map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  role="tab"
+                  id={`tab-${tab.key}`}
+                  aria-selected={view === tab.key}
+                  aria-controls="wallet-panel"
+                  onClick={() => setView(tab.key)}
+                >
+                  {tab.label}
+                  <span className="wallet-switch__count">{tab.count}</span>
+                  {tab.alert && <span className="wallet-switch__alert" aria-label="hi ha incidències" />}
+                </button>
               ))}
+            </div>
 
-            {view === 'propers' &&
-              tickets.isSuccess &&
-              (upcoming.length === 0 ? (
-                <EmptyTab text="No tens cap tren guardat per als propers dies." />
-              ) : (
-                <ul className="ticket-list">{upcoming.map(card)}</ul>
-              ))}
+            <div id="wallet-panel" role="tabpanel" aria-labelledby={`tab-${view}`}>
+              {tickets.isPending && <p className="subtitle wallet-note">Carregant…</p>}
+              {tickets.isSuccess && shown.length === 0 && (
+                <div className="card wallet-empty">
+                  <p className="subtitle">{EMPTY[view]}</p>
+                  {view !== 'anteriors' && (
+                    <Link to="/afegir" className="button">
+                      <Plus size={18} aria-hidden="true" /> Afegir un trajecte
+                    </Link>
+                  )}
+                </div>
+              )}
+              {shown.length > 0 && (
+                <ul className={`ticket-list ${view === 'anteriors' ? 'ticket-list--past' : ''}`}>{shown.map(card)}</ul>
+              )}
+            </div>
+          </section>
 
-            {view === 'habituals' &&
-              (!habituals.data || habituals.data.length === 0 ? (
-                <EmptyTab text="Encara no tens cap trajecte habitual. A Afegir bitllet, tria un tren i prem «Repetir-lo cada setmana»." />
-              ) : (
-                <ul className="ticket-list">
-                  {habituals.data.map((h) => (
-                    <HabitualCard
-                      key={h.id}
-                      habitual={h}
-                      onDelete={() => {
-                        removeHabitual.reset()
-                        setHabitualToDelete(h)
-                      }}
-                    />
-                  ))}
-                </ul>
-              ))}
+          {/* Els habituals i els consultats, sempre a la vista a sota */}
+          <section className="stack" aria-label="Habituals">
+            <h2 className="section-label">Habituals</h2>
+            {!habituals.data || habituals.data.length === 0 ? (
+              <p className="subtitle wallet-note">
+                Encara no en tens cap. A <Link to="/afegir">Afegir bitllet</Link>, tria un tren i prem «Repetir-lo
+                cada setmana»: aniran sols a la cartera.
+              </p>
+            ) : (
+              <ul className="ticket-list">
+                {habituals.data.map((h) => (
+                  <HabitualCard
+                    key={h.id}
+                    habitual={h}
+                    onDelete={() => {
+                      removeHabitual.reset()
+                      setHabitualToDelete(h)
+                    }}
+                  />
+                ))}
+              </ul>
+            )}
+          </section>
 
-            {view === 'consultats' &&
-              (!recent.data || recent.data.length === 0 ? (
-                <EmptyTab text="Aquí surten els trajectes que busques sense guardar-los." />
-              ) : (
-                <ul className="ticket-list">
-                  {recent.data.map((s) => (
-                    <RecentRow key={`${s.origin.stop_id}-${s.destination.stop_id}`} search={s} />
-                  ))}
-                </ul>
-              ))}
-
-            {view === 'anteriors' &&
-              tickets.isSuccess &&
-              (past.length === 0 ? (
-                <EmptyTab text="Els trens dels últims 14 dies, amb el retard amb què van arribar, sortiran aquí." />
-              ) : (
-                <ul className="ticket-list ticket-list--past">{past.map(card)}</ul>
-              ))}
+          <section className="stack" aria-label="Consultats sense guardar">
+            <h2 className="section-label">Consultats sense guardar</h2>
+            {!recent.data || recent.data.length === 0 ? (
+              <p className="subtitle wallet-note">Aquí surten els trajectes que busques sense guardar-los.</p>
+            ) : (
+              <ul className="ticket-list">
+                {recent.data.map((s) => (
+                  <RecentRow key={`${s.origin.stop_id}-${s.destination.stop_id}`} search={s} />
+                ))}
+              </ul>
+            )}
           </section>
         </>
       )}
