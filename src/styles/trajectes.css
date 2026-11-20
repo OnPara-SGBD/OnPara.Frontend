@@ -569,3 +569,18 @@ button.badge--muted {
 .no-trips .subtitle {
   margin: 0;
 }
+
+/* Suggeriments sense text: a prop meu i més buscades */
+.station-list__heading {
+  padding: 8px 10px 2px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.station-list button.station-list__locate {
+  color: var(--accent-deep);
+  font-weight: 600;
+}

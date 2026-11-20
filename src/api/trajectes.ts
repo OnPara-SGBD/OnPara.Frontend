@@ -15,6 +15,16 @@ export type TicketIn = components['schemas']['TicketIn']
 /** Estacions que s'assemblen al text, encara que estigui mal escrit (RF-04). Redis Search. */
 export const searchStations = (q: string) => request<Station[]>(`/stations?q=${encodeURIComponent(q)}`)
 
+export type StationNear = components['schemas']['StationNearOut']
+export type StationPopular = components['schemas']['StationPopularOut']
+
+/** Estacions a prop d'on ets, la més propera primer (Redis Search amb geodistance). */
+export const nearStations = (lat: number, lon: number) =>
+  request<StationNear[]>(`/stations/near?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}`)
+
+/** Les estacions que més busquen els usuaris (Sorted Set stations:popular). */
+export const popularStations = () => request<StationPopular[]>('/stations/popular')
+
 /**
  * Trens que fan el trajecte, amb el retard en directe (RF-05).
  * Sense dia ni hora: d'avui a partir d'ara. Amb dia ("2026-11-21") i/o hora ("18:00"): com al web de Renfe.

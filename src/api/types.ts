@@ -21,6 +21,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stations/near": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estacions a prop d'on ets, la més propera primer (RF-04) */
+        get: operations["near_stations_stations_near_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/stations/popular": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Les estacions que més busquen els usuaris (RF-04) */
+        get: operations["popular_stations_stations_popular_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stations": {
         parameters: {
             query?: never;
@@ -979,6 +1013,33 @@ export interface components {
             token_type: "bearer";
             user: components["schemas"]["UserOut"];
         };
+        /** StationNearOut */
+        StationNearOut: {
+            /**
+             * Stop Id
+             * @example 71801
+             */
+            stop_id: string;
+            /**
+             * Name
+             * @example Barcelona-Sants
+             */
+            name: string;
+            /**
+             * Lines
+             * @description Línies que hi paren
+             * @example [
+             *       "R11",
+             *       "R2"
+             *     ]
+             */
+            lines: string[];
+            /**
+             * Distance M
+             * @description Metres fins a l'estació, en línia recta
+             */
+            distance_m: number;
+        };
         /** StationOut */
         StationOut: {
             /**
@@ -1000,6 +1061,33 @@ export interface components {
              *     ]
              */
             lines: string[];
+        };
+        /** StationPopularOut */
+        StationPopularOut: {
+            /**
+             * Stop Id
+             * @example 71801
+             */
+            stop_id: string;
+            /**
+             * Name
+             * @example Barcelona-Sants
+             */
+            name: string;
+            /**
+             * Lines
+             * @description Línies que hi paren
+             * @example [
+             *       "R11",
+             *       "R2"
+             *     ]
+             */
+            lines: string[];
+            /**
+             * Searches
+             * @description Quantes vegades l'han buscada els usuaris
+             */
+            searches: number;
         };
         /** StationRef */
         StationRef: {
@@ -1384,6 +1472,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    near_stations_stations_near_get: {
+        parameters: {
+            query: {
+                /** @description Latitud, del GPS del mòbil */
+                lat: number;
+                /** @description Longitud */
+                lon: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationNearOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    popular_stations_stations_popular_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationPopularOut"][];
                 };
             };
         };
