@@ -44,15 +44,13 @@ export function TripLine({ departure, arrival, arrivalLate, origin, destination,
         <span className="trip-line__dot" />
       </div>
       <div className="trip-line__end trip-line__end--right">
-        <span className="trip-line__time mono">
-          {late ? (
-            <>
-              <s className="trip-line__old">{arrival}</s> <span className="trip-line__late">{arrivalLate}</span>
-            </>
-          ) : (
-            (arrival ?? '—')
-          )}
-        </span>
+        {/* Amb retard: l'hora nova a dalt i la programada, ratllada, a sota (al mòbil no hi caben de costat) */}
+        <span className={`trip-line__time mono ${late ? 'trip-line__late' : ''}`}>{late ? arrivalLate : (arrival ?? '—')}</span>
+        {late && (
+          <s className="trip-line__old mono" aria-label={`programada a les ${arrival}`}>
+            {arrival}
+          </s>
+        )}
         {destination && <span className="trip-line__station">{destination}</span>}
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 
 import {
   deleteHabitual,
@@ -45,6 +45,22 @@ function RecentRow({ search }: { search: RecentSearch }) {
   )
 }
 
+type View = 'avui' | 'propers' | 'habituals' | 'consultats' | 'anteriors'
+
+/** Què es diu quan un apartat és buit, i potser un botó per anar a un altre. */
+function EmptyTab({ text, action }: { text: string; action?: [string, () => void] }) {
+  return (
+    <div className="card wallet-empty">
+      <p className="subtitle">{text}</p>
+      {action && (
+        <button type="button" className="button" onClick={action[1]}>
+          {action[0]}
+        </button>
+      )}
+    </div>
+  )
+}
+
 /** Per ordenar per hora de sortida. departure_at ja té en compte els trens de després de mitjanit. */
 const departureKey = (t: Ticket) => t.departure_at ?? `${t.service_date}T${t.departure ?? '99:99'}`
 
@@ -80,6 +96,22 @@ export function CarteraPage() {
   const todays = all.filter((t) => t.when !== 'anterior' && t.service_date <= today)
   const upcoming = all.filter((t) => t.when !== 'anterior' && t.service_date > today)
   const past = all.filter((t) => t.when === 'anterior').reverse()
+  // Quin apartat es veu: a l'adreça (?vista=propers), perquè en tornar enrere d'un tren hi siguis encara
+  const [params, setParams] = useSearchParams()
+  const hasAlert = (list: Ticket[]) => list.some((t) => t.reports > 0 || t.live?.status === 'cancellat')
+  const tabs: { key: View; label: string; count: number; alert?: boolean }[] = [
+    { key: 'avui', label: 'Avui', count: todays.length, alert: hasAlert(todays) },
+    { key: 'propers', label: 'Propers', count: upcoming.length },
+    { key: 'habituals', label: 'Habituals', count: habituals.data?.length ?? 0 },
+    { key: 'consultats', label: 'Consultats', count: recent.data?.length ?? 0 },
+    { key: 'anteriors', label: 'Anteriors', count: past.length },
+  ]
+  const asked = params.get('vista') as View | null
+  // Si no se n'ha triat cap: avui, si n'hi ha; si no, els propers
+  const view: View =
+    asked && tabs.some((tab) => tab.key === asked) ? asked : todays.length || !upcoming.length ? 'avui' : 'propers'
+  const setView = (next: View) => setParams({ vista: next }, { replace: true })
+
   const card = (t: Ticket) => (
     <TicketCard
       key={t.id}
@@ -112,61 +144,87 @@ export function CarteraPage() {
       {tickets.isError && <p className="form-error">No s’ha pogut carregar la cartera.</p>}
 
       {isLoggedIn && (
-        <section className="stack" aria-label="Avui">
-          <h2 className="section-label">Avui</h2>
-          {tickets.isPending && <p className="subtitle">Carregant…</p>}
-          {tickets.isSuccess && todays.length === 0 && <p className="subtitle">Avui no tens cap tren pendent.</p>}
-          <ul className="ticket-list">
-            {todays.map(card)}
-          </ul>
-        </section>
-      )}
-
-      {habituals.data && habituals.data.length > 0 && (
-        <section className="stack" aria-label="Habituals">
-          <h2 className="section-label">Habituals</h2>
-          <ul className="ticket-list">
-            {habituals.data.map((h) => (
-              <HabitualCard
-                key={h.id}
-                habitual={h}
-                onDelete={() => {
-                  removeHabitual.reset()
-                  setHabitualToDelete(h)
-                }}
-              />
+        <>
+          {/* Un apartat a la vegada, amb quants n'hi ha a cadascun: no cal baixar per trobar-ne un */}
+          <div className="wallet-tabs" role="tablist" aria-label="Apartats de la cartera">
+            {tabs.map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                role="tab"
+                id={`tab-${tab.key}`}
+                aria-selected={view === tab.key}
+                aria-controls="wallet-panel"
+                className={`wallet-tab ${view === tab.key ? 'wallet-tab--on' : ''}`}
+                onClick={() => setView(tab.key)}
+              >
+                {tab.label}
+                <span className="wallet-tab__count">{tab.count}</span>
+                {tab.alert && <span className="wallet-tab__alert" aria-label="hi ha incidències" />}
+              </button>
             ))}
-          </ul>
-        </section>
-      )}
+          </div>
 
-      {upcoming.length > 0 && (
-        <section className="stack" aria-label="Propers">
-          <h2 className="section-label">Propers</h2>
-          <ul className="ticket-list">
-            {upcoming.map(card)}
-          </ul>
-        </section>
-      )}
+          <section id="wallet-panel" role="tabpanel" aria-labelledby={`tab-${view}`} className="stack">
+            {tickets.isPending && <p className="subtitle">Carregant…</p>}
 
-      {recent.data && recent.data.length > 0 && (
-        <section className="stack" aria-label="Consultats">
-          <h2 className="section-label">Consultats sense guardar</h2>
-          <ul className="ticket-list">
-            {recent.data.map((s) => (
-              <RecentRow key={`${s.origin.stop_id}-${s.destination.stop_id}`} search={s} />
-            ))}
-          </ul>
-        </section>
-      )}
+            {view === 'avui' &&
+              tickets.isSuccess &&
+              (todays.length === 0 ? (
+                <EmptyTab
+                  text="Avui no tens cap tren pendent."
+                  action={upcoming.length > 0 ? ['Veure els propers', () => setView('propers')] : undefined}
+                />
+              ) : (
+                <ul className="ticket-list">{todays.map(card)}</ul>
+              ))}
 
-      {past.length > 0 && (
-        <section className="stack" aria-label="Anteriors">
-          <h2 className="section-label">Anteriors</h2>
-          <ul className="ticket-list ticket-list--past">
-            {past.map(card)}
-          </ul>
-        </section>
+            {view === 'propers' &&
+              tickets.isSuccess &&
+              (upcoming.length === 0 ? (
+                <EmptyTab text="No tens cap tren guardat per als propers dies." />
+              ) : (
+                <ul className="ticket-list">{upcoming.map(card)}</ul>
+              ))}
+
+            {view === 'habituals' &&
+              (!habituals.data || habituals.data.length === 0 ? (
+                <EmptyTab text="Encara no tens cap trajecte habitual. A Afegir bitllet, tria un tren i prem «Repetir-lo cada setmana»." />
+              ) : (
+                <ul className="ticket-list">
+                  {habituals.data.map((h) => (
+                    <HabitualCard
+                      key={h.id}
+                      habitual={h}
+                      onDelete={() => {
+                        removeHabitual.reset()
+                        setHabitualToDelete(h)
+                      }}
+                    />
+                  ))}
+                </ul>
+              ))}
+
+            {view === 'consultats' &&
+              (!recent.data || recent.data.length === 0 ? (
+                <EmptyTab text="Aquí surten els trajectes que busques sense guardar-los." />
+              ) : (
+                <ul className="ticket-list">
+                  {recent.data.map((s) => (
+                    <RecentRow key={`${s.origin.stop_id}-${s.destination.stop_id}`} search={s} />
+                  ))}
+                </ul>
+              ))}
+
+            {view === 'anteriors' &&
+              tickets.isSuccess &&
+              (past.length === 0 ? (
+                <EmptyTab text="Els trens dels últims 14 dies, amb el retard amb què van arribar, sortiran aquí." />
+              ) : (
+                <ul className="ticket-list ticket-list--past">{past.map(card)}</ul>
+              ))}
+          </section>
+        </>
       )}
       <ConfirmDialog
         open={toDelete !== null}
