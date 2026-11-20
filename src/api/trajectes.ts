@@ -103,6 +103,36 @@ export async function scanTicket(photo: File): Promise<TicketScan> {
   return (await res.json()) as TicketScan
 }
 
+export type Habitual = components['schemas']['HabitualOut']
+export type HabitualIn = components['schemas']['HabitualIn']
+export type Avis = components['schemas']['AvisOut']
+
+/** Els meus trajectes habituals (RF-07). */
+export const getHabituals = () => request<Habitual[]>('/habituals')
+
+/** Fer habitual un trajecte. 422 si cap dia triat surt un tren a aquella hora, 409 si ja el tens. */
+export const addHabitual = (body: HabitualIn) =>
+  request<Habitual>('/habituals', { method: 'POST', body: JSON.stringify(body) })
+
+/** Deixar de fer-lo habitual (els bitllets que ja havia posat a la cartera s'hi queden). */
+export async function deleteHabitual(id: number): Promise<void> {
+  const token = getToken()
+  const res = await fetch(`/api/habituals/${id}`, {
+    method: 'DELETE',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new ApiError(res.status, `Error ${res.status}`)
+}
+
+/** Els últims avisos abans de sortir (RF-07). Els nous arriben pel WebSocket /ws/avisos. */
+export const getAvisos = () => request<Avis[]>('/avisos')
+
+/** Adreça del WebSocket dels avisos. El token va a l'adreça: un WebSocket no pot portar capçaleres. */
+export function avisosSocketUrl(token: string): string {
+  const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws'
+  return `${scheme}://${window.location.host}/ws/avisos?token=${encodeURIComponent(token)}`
+}
+
 /** Treu un trajecte de la cartera. L'API respon 204 sense cos, per això no fa servir request(). */
 export async function deleteTicket(id: number): Promise<void> {
   const token = getToken()

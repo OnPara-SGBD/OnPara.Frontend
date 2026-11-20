@@ -3,8 +3,19 @@ import { ChevronRight, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 
-import { deleteTicket, getRecentSearches, getTickets, type RecentSearch, type Ticket } from '../api/trajectes'
+import {
+  deleteHabitual,
+  deleteTicket,
+  getHabituals,
+  getRecentSearches,
+  getTickets,
+  type Habitual,
+  type RecentSearch,
+  type Ticket,
+} from '../api/trajectes'
+import { AvisBanner } from '../components/AvisBanner'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { HabitualCard } from '../components/HabitualCard'
 import { TicketCard, TicketLine } from '../components/TicketCard'
 import { useSession } from '../hooks/useSession'
 import { dayLabel, delayText, todayIso } from '../lib/trajectes'
@@ -43,6 +54,16 @@ export function CarteraPage() {
   const queryClient = useQueryClient()
   const tickets = useQuery({ queryKey: ['tickets'], queryFn: getTickets, enabled: isLoggedIn, refetchInterval: 30_000 })
   const recent = useQuery({ queryKey: ['recent-searches'], queryFn: getRecentSearches, enabled: isLoggedIn })
+  const habituals = useQuery({ queryKey: ['habituals'], queryFn: getHabituals, enabled: isLoggedIn })
+  const [habitualToDelete, setHabitualToDelete] = useState<Habitual | null>(null)
+  const removeHabitual = useMutation({
+    mutationFn: deleteHabitual,
+    onSuccess: () => {
+      setHabitualToDelete(null)
+      void queryClient.invalidateQueries({ queryKey: ['habituals'] })
+    },
+  })
+
   // El trajecte que es vol treure: obre la finestra de confirmació
   const [toDelete, setToDelete] = useState<Ticket | null>(null)
   const remove = useMutation({
@@ -79,6 +100,8 @@ export function CarteraPage() {
         </Link>
       </header>
 
+      <AvisBanner />
+
       {!isLoggedIn && (
         <section className="card">
           <p className="subtitle">
@@ -95,6 +118,24 @@ export function CarteraPage() {
           {tickets.isSuccess && todays.length === 0 && <p className="subtitle">Avui no tens cap tren pendent.</p>}
           <ul className="ticket-list">
             {todays.map(card)}
+          </ul>
+        </section>
+      )}
+
+      {habituals.data && habituals.data.length > 0 && (
+        <section className="stack" aria-label="Habituals">
+          <h2 className="section-label">Habituals</h2>
+          <ul className="ticket-list">
+            {habituals.data.map((h) => (
+              <HabitualCard
+                key={h.id}
+                habitual={h}
+                onDelete={() => {
+                  removeHabitual.reset()
+                  setHabitualToDelete(h)
+                }}
+              />
+            ))}
           </ul>
         </section>
       )}
@@ -141,6 +182,22 @@ export function CarteraPage() {
             <p className="ticket__day">{dayLabel(toDelete.service_date)}</p>
             <TicketLine ticket={toDelete} />
           </div>
+        )}
+      </ConfirmDialog>
+      <ConfirmDialog
+        open={habitualToDelete !== null}
+        title="Vols deixar de fer aquest trajecte habitual?"
+        confirmText="Deixar-lo"
+        busy={removeHabitual.isPending}
+        error={removeHabitual.isError ? 'No s’ha pogut treure. Torna-ho a provar.' : null}
+        onConfirm={() => habitualToDelete && removeHabitual.mutate(habitualToDelete.id)}
+        onClose={() => setHabitualToDelete(null)}
+      >
+        {habitualToDelete && (
+          <p className="subtitle">
+            El de les {habitualToDelete.departure}, {habitualToDelete.origin.name} → {habitualToDelete.destination.name}.
+            Els bitllets que ja t’havia posat a la cartera s’hi queden.
+          </p>
         )}
       </ConfirmDialog>
     </main>

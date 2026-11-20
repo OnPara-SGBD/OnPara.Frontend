@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import { ApiError } from '../api/client'
 import { addTicket, findNextTrip, findTrips, type StationRef, type TripOption } from '../api/trajectes'
+import { HabitualForm } from '../components/HabitualForm'
 import { HorariSpeed } from '../components/HorariSpeed'
 import { PageHeader } from '../components/PageHeader'
 import { ScanTicket } from '../components/ScanTicket'
@@ -306,6 +307,14 @@ export function AfegirTrajectePage() {
           >
             <Plus size={20} aria-hidden="true" /> {save.isPending ? 'Guardant…' : 'Afegir a la cartera'}
           </button>
+          {/* RF-07: que vagi sol a la cartera cada setmana */}
+          <HabitualForm
+            key={selected.trip_id}
+            trip={selected}
+            origin={origin!}
+            destination={destination!}
+            onSaved={() => navigate('/cartera')}
+          />
           {/* RF-10: consultar un tren sense guardar-lo */}
           <button type="button" className="button" onClick={() => navigate(`/tren/${encodeURIComponent(selected.trip_id)}`)}>
             <Eye size={18} aria-hidden="true" /> Només consultar-lo

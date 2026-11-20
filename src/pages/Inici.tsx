@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 
 import { getTickets, type Ticket } from '../api/trajectes'
 import { ApiStatus } from '../components/ApiStatus'
+import { AvisBanner } from '../components/AvisBanner'
 import { CheckinButton } from '../components/CheckinButton'
 import { Pending } from '../components/Pending'
 import { ProfileChip } from '../components/ProfileChip'
@@ -110,6 +111,8 @@ export function IniciPage() {
       </header>
 
       <ApiStatus />
+
+      <AvisBanner />
 
       {!isLoggedIn && (
         <section className="card">

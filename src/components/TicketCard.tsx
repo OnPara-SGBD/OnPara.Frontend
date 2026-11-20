@@ -1,11 +1,11 @@
-import { AlertTriangle, Ban, Clock, Trash2 } from 'lucide-react'
+import { AlertTriangle, Ban, Clock, Repeat, Trash2 } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { Ticket } from '../api/trajectes'
 import { dayLabel, delayMinutes, formatMinutes, shiftTime } from '../lib/trajectes'
 import { TripLine } from './TripLine'
 
-type Badge = { text: string; tone: 'late' | 'ok' | 'alert' | 'muted'; icon?: 'clock' | 'alert' | 'ban' }
+type Badge = { text: string; tone: 'late' | 'ok' | 'alert' | 'muted'; icon?: 'clock' | 'alert' | 'ban' | 'repeat' }
 
 /** Els senyals que es veuen d'un cop d'ull: retard, cancel·lació i avisos dels viatgers. */
 function badges(ticket: Ticket): Badge[] {
@@ -21,6 +21,7 @@ function badges(ticket: Ticket): Badge[] {
     ]
   }
   const list: Badge[] = []
+  if (ticket.habitual) list.push({ text: 'Habitual', tone: 'muted', icon: 'repeat' })
   const minutes = delayMinutes(ticket.live)
   if (ticket.live?.status === 'cancellat') list.push({ text: 'Cancel·lat', tone: 'alert', icon: 'ban' })
   else if (minutes !== null && minutes > 0) list.push({ text: `${formatMinutes(minutes)} min`, tone: 'late', icon: 'clock' })
@@ -31,7 +32,7 @@ function badges(ticket: Ticket): Badge[] {
   return list
 }
 
-const ICONS = { clock: Clock, alert: AlertTriangle, ban: Ban }
+const ICONS = { clock: Clock, alert: AlertTriangle, ban: Ban, repeat: Repeat }
 
 function durationMin(ticket: Ticket): number | null {
   if (!ticket.departure_at || !ticket.arrival_at) return null

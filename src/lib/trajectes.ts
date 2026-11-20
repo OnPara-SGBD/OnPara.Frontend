@@ -72,6 +72,24 @@ export function todayIso(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(now)
 }
 
+/** Els dies de la setmana com els guarda l'API: 0 dilluns ... 6 diumenge. */
+export const WEEKDAYS = ['Dl', 'Dt', 'Dc', 'Dj', 'Dv', 'Ds', 'Dg']
+
+/** [0,1,2,3,4] -> "De dilluns a divendres"; [5,6] -> "Caps de setmana"; si no, "Dl, Dc, Dv". */
+export function weekdaysText(days: number[]): string {
+  const key = [...days].sort().join(',')
+  if (key === '0,1,2,3,4') return 'De dilluns a divendres'
+  if (key === '5,6') return 'Caps de setmana'
+  if (key === '0,1,2,3,4,5,6') return 'Cada dia'
+  return [...days].sort().map((d) => WEEKDAYS[d]).join(', ')
+}
+
+/** Dia de la setmana d'una data "2026-11-20" (0 dilluns ... 6 diumenge). */
+export function weekdayOf(isoDate: string): number {
+  const [y, m, d] = isoDate.split('-').map(Number)
+  return (new Date(y, m - 1, d).getDay() + 6) % 7
+}
+
 /** "1 h 19 min", "45 min". */
 export function formatDuration(minutes: number): string {
   if (minutes < 60) return `${minutes} min`

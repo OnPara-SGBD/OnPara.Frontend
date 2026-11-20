@@ -175,6 +175,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/habituals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Els meus trajectes habituals (RF-07) */
+        get: operations["list_habituals_habituals_get"];
+        put?: never;
+        /** Fer habitual un trajecte: cada dia triat, el tren d'aquella hora va sol a la cartera (RF-07) */
+        post: operations["create_habitual_habituals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habituals/{habitual_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Deixar de fer-lo habitual */
+        delete: operations["delete_habitual_habituals__habitual_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/avisos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Els últims avisos abans de sortir (RF-07) */
+        get: operations["list_avisos_avisos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/tickets/{ticket_id}": {
         parameters: {
             query?: never;
@@ -554,6 +606,35 @@ export interface components {
              */
             demo: boolean;
         };
+        /**
+         * AvisOut
+         * @description Un avís abans de sortir (RF-07), el mateix que arriba pel WebSocket /ws/avisos.
+         */
+        AvisOut: {
+            /** Id */
+            id: string;
+            /** Ticket Id */
+            ticket_id: number;
+            /** Trip Id */
+            trip_id: string;
+            /**
+             * Title
+             * @example El teu tren surt d'aquí 15 min
+             */
+            title: string;
+            /**
+             * Body
+             * @example R11 08:05 Girona → Barcelona-Sants · porta +7 min, sortirà a les 08:12
+             */
+            body: string;
+            /**
+             * Tone
+             * @enum {string}
+             */
+            tone: "ok" | "late" | "cancelled" | "unknown";
+            /** Created At */
+            created_at: string;
+        };
         /** Body_scan_ticket_tickets_scan_post */
         Body_scan_ticket_tickets_scan_post: {
             /**
@@ -658,6 +739,63 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HabitualIn
+         * @description Un trajecte que l'usuari fa sovint: cada dia triat, el tren d'aquella hora va sol a la cartera (RF-07).
+         */
+        HabitualIn: {
+            /**
+             * Origin Stop Id
+             * @example 79300
+             */
+            origin_stop_id: string;
+            /**
+             * Destination Stop Id
+             * @example 71801
+             */
+            destination_stop_id: string;
+            /**
+             * Departure
+             * Format: time
+             * @description Hora de sortida de l'origen, HH:MM
+             * @example 08:05
+             */
+            departure: string;
+            /**
+             * Weekdays
+             * @description Dies de la setmana: 0 dilluns ... 6 diumenge
+             * @example [
+             *       0,
+             *       1,
+             *       2,
+             *       3,
+             *       4
+             *     ]
+             */
+            weekdays: number[];
+            /**
+             * Remind Min
+             * @description Quants minuts abans avisar (0: no avisar)
+             * @default 15
+             */
+            remind_min: number;
+        };
+        /** HabitualOut */
+        HabitualOut: {
+            /** Id */
+            id: number;
+            origin: components["schemas"]["StationRef"];
+            destination: components["schemas"]["StationRef"];
+            /**
+             * Departure
+             * @example 08:05
+             */
+            departure: string;
+            /** Weekdays */
+            weekdays: number[];
+            /** Remind Min */
+            remind_min: number;
         };
         /** HealthOut */
         HealthOut: {
@@ -1262,6 +1400,12 @@ export interface components {
              * @default 0
              */
             reports: number;
+            /**
+             * Habitual
+             * @description Si l'ha posat a la cartera un trajecte habitual (RF-07)
+             * @default false
+             */
+            habitual: boolean;
         };
         /**
          * TicketScanOut
@@ -1849,6 +1993,113 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    list_habituals_habituals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitualOut"][];
+                };
+            };
+        };
+    };
+    create_habitual_habituals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HabitualIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitualOut"];
+                };
+            };
+            /** @description Ja el tens */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Cap dia triat surt un tren a aquella hora */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_habitual_habituals__habitual_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                habitual_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_avisos_avisos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AvisOut"][];
+                };
             };
         };
     };
