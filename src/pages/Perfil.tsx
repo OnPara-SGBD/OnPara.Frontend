@@ -1,4 +1,4 @@
-import { ChevronRight, LogOut, ShieldCheck, TrendingUp, Trophy } from 'lucide-react'
+import { ChevronRight, Cpu, LogOut, ShieldCheck, TrendingUp, Trophy } from 'lucide-react'
 import { Link } from 'react-router'
 
 import type { Movement, Profile } from '../api/usuaris'
@@ -153,6 +153,14 @@ export function PerfilPage() {
           <Link to="/admin" className="button">
             <span className="profile-links__label">
               <ShieldCheck size={18} aria-hidden="true" /> Moderació
+            </span>
+            <ChevronRight size={18} aria-hidden="true" />
+          </Link>
+        )}
+        {user.role === 'admin' && (
+          <Link to="/admin/redis" className="button">
+            <span className="profile-links__label">
+              <Cpu size={18} aria-hidden="true" /> Sota el capó: Redis en directe
             </span>
             <ChevronRight size={18} aria-hidden="true" />
           </Link>

@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ShieldBan, ShieldCheck, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react'
+import { Cpu, ShieldBan, ShieldCheck, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { Navigate } from 'react-router'
+import { Link, Navigate } from 'react-router'
 
 import { ApiError } from '../api/client'
 import { CATEGORY_LABELS, type Category } from '../api/reports'
@@ -41,6 +41,9 @@ export function AdminPage() {
   return (
     <main className="page">
       <PageHeader title="Moderació" subtitle="Eliminar reports i bloquejar usuaris" />
+      <Link to="/admin/redis" className="button button-small admin-capo-link">
+        <Cpu size={16} aria-hidden="true" /> Sota el capó: Redis en directe
+      </Link>
       <div className="segmented" role="tablist" aria-label="Moderació">
         <button type="button" role="tab" aria-selected={tab === 'reports'} onClick={() => setTab('reports')}>
           Reports

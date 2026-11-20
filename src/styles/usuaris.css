@@ -625,3 +625,9 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+.button.admin-capo-link {
+  align-self: flex-start;
+  gap: 8px;
+}
+

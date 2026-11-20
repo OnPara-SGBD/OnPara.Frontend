@@ -11,6 +11,7 @@ import { MapaPage } from './pages/Mapa'
 import { PerfilPage } from './pages/Perfil'
 import { RankingPage } from './pages/Ranking'
 import { ReportarPage } from './pages/Reportar'
+import { SotaElCapoPage } from './pages/SotaElCapo'
 import { TrenPage } from './pages/Tren'
 
 // Les 4 pantalles principals porten la barra de navegació inferior
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="afegir" element={<AfegirTrajectePage />} />
           <Route path="ranking" element={<RankingPage />} />
           <Route path="admin" element={<AdminPage />} />
+          <Route path="admin/redis" element={<SotaElCapoPage />} />
           <Route path="tren/:tripId" element={<TrenPage />} />
           <Route path="tren/:tripId/reportar" element={<ReportarPage />} />
         </Route>

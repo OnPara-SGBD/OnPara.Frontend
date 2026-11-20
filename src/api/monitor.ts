@@ -1,0 +1,53 @@
+// Bloc 4 · "Sota el capó": missatges del WebSocket /ws/redis (vegeu api/app/routers/monitor.py).
+
+export type Kind = 'stream' | 'hash' | 'zset' | 'set' | 'geo' | 'ts' | 'pubsub' | 'string' | 'search' | 'other'
+
+/** Una ordre que ha rebut Redis, ja explicada. */
+export interface RedisEvent {
+  t: number // hora (segons Unix)
+  client: string // api, ingest, history, reputation, redisinsight, altres
+  command: string
+  key: string | null
+  args: string
+  family: string | null // la rajola de la pantalla
+  kind: Kind
+  bloc: number | null
+  text: string
+  write: boolean
+  quiet: boolean // esperes periòdiques dels workers
+}
+
+export interface StreamInfo {
+  key: string
+  length: number
+  groups: { name: string; consumers: number; pending: number; lag: number | null }[]
+}
+
+export interface Overview {
+  redis: { version: string; keys: number; memory: string; ops_per_sec: number; clients: number }
+  streams: StreamInfo[]
+  ranking: { total: number; top: { username: string; reputation: number }[] }
+  pending: { total: number; next_in_s: number | null }
+  trains: { live: number; geo: number; example: string | null; example_ttl: number | null }
+  reports: { incidents: number; trip_lists: number; riders: number; ratelimits: number }
+  series: { count: number; samples: number }
+  pubsub: { channels: number; listeners: number }
+}
+
+export interface CompareResult {
+  size: number
+  rounds: number
+  queries: {
+    question: string
+    redis: { command: string; ms: number }
+    postgres: { command: string; ms: number }
+  }[]
+}
+
+export type MonitorMessage =
+  | { type: 'hello'; services: Record<string, string> }
+  | { type: 'events'; events: RedisEvent[]; dropped: number }
+  | ({ type: 'overview' } & Overview)
+  | { type: 'compare_started'; size: number }
+  | ({ type: 'compare' } & CompareResult)
+  | { type: 'compare_error' }
