@@ -1,8 +1,29 @@
-import { Pause, Play, Trash2, X } from 'lucide-react'
+import {
+  Activity,
+  BadgeCheck,
+  ChartColumn,
+  Clock,
+  Eye,
+  History,
+  Hourglass,
+  Megaphone,
+  Pause,
+  Play,
+  Radio,
+  ShieldCheck,
+  ThumbsUp,
+  TrainFront,
+  Trash2,
+  Trophy,
+  UserRound,
+  Wifi,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Navigate } from 'react-router'
 
-import type { CompareResult, Kind, Overview } from '../api/monitor'
+import type { CompareResult, Kind, Overview, Story } from '../api/monitor'
 import { PageHeader } from '../components/PageHeader'
 import { useRedisMonitor, type FeedEvent } from '../hooks/useRedisMonitor'
 import { useSession } from '../hooks/useSession'
@@ -203,6 +224,8 @@ const ACTORS = {
 export function SotaElCapoPage() {
   const { user, isLoading } = useSession()
   const [showQuiet, setShowQuiet] = useState(false)
+  const [showCommands, setShowCommands] = useState(false)
+  const now = useNow()
   const [selected, setSelected] = useState<Tile | null>(null)
   const board = useRef<HTMLDivElement>(null)
   const showQuietRef = useRef(showQuiet)
@@ -237,7 +260,7 @@ export function SotaElCapoPage() {
   if (isLoading) return null
   if (user?.role !== 'admin') return <Navigate to="/perfil" replace />
 
-  const feed = monitor.events.filter((e) => (showQuiet || !e.quiet) && e.client !== 'redisinsight')
+  const stories = monitor.stories.filter((story) => showQuiet || !story.quiet)
   const running = new Set(Object.keys(monitor.services))
 
   return (
@@ -301,13 +324,14 @@ export function SotaElCapoPage() {
           </div>
         </section>
 
-        <section className="capo-feed" aria-label="Ordres en directe">
+        <section className="capo-feed" aria-label="Què està passant">
           <div className="capo-feed__head">
-            <h2 className="capo-col__title">Ordres en directe</h2>
-            <label className="capo-toggle">
-              <input type="checkbox" checked={showQuiet} onChange={(e) => setShowQuiet(e.target.checked)} />
-              Esperes dels workers
-            </label>
+            <div className="capo-feed__heading">
+              <h2 className="capo-feed__title">Què està passant</h2>
+              <p className="capo-feed__hint">
+                Cada targeta és una cosa que algú ha fet a l'app. A sota, els passos que fa Redis per fer-ho possible.
+              </p>
+            </div>
             <button
               type="button"
               className="capo-icon"
@@ -320,23 +344,24 @@ export function SotaElCapoPage() {
               <Trash2 size={16} />
             </button>
           </div>
-          {feed.length === 0 ? (
-            <p className="capo-empty">Fes servir l'app en un altre mòbil o pestanya: aquí veuràs cada ordre que arriba a Redis.</p>
+          <div className="capo-feed__options">
+            <label className="capo-toggle">
+              <input type="checkbox" checked={showCommands} onChange={(e) => setShowCommands(e.target.checked)} />
+              Mostra les ordres de Redis
+            </label>
+            <label className="capo-toggle">
+              <input type="checkbox" checked={showQuiet} onChange={(e) => setShowQuiet(e.target.checked)} />
+              Mostra quan els workers miren si tenen feina
+            </label>
+          </div>
+          {stories.length === 0 ? (
+            <p className="capo-empty">
+              Fes servir l'app en un altre mòbil o pestanya (obre un tren, fes un report, vota...) i aquí veuràs què passa.
+            </p>
           ) : (
             <ol className="capo-feed__list">
-              {feed.map((e) => (
-                <li key={e.id} className={`capo-row capo-k-${e.kind}`}>
-                  <div className="capo-row__top">
-                    <time className="capo-row__time">{clock(e.t)}</time>
-                    <span className="capo-row__who">{monitor.services[e.client] ?? e.client}</span>
-                    <span className="capo-chip">{KIND_LABEL[e.kind]}</span>
-                    {e.bloc && <span className="capo-bloc">B{e.bloc}</span>}
-                  </div>
-                  <code className="capo-row__cmd">
-                    <b>{e.command}</b> {e.key && <span className="capo-row__key">{e.key}</span>} {e.args}
-                  </code>
-                  <p className="capo-row__text">{e.text}</p>
-                </li>
+              {stories.map((story) => (
+                <StoryCard key={story.id} story={story} now={now} showCommands={showCommands} />
               ))}
             </ol>
           )}
@@ -378,6 +403,71 @@ function Actor(props: { id: string; name: string; detail: string; bloc: number |
       </span>
       <span className="capo-actor__detail">{props.on ? props.detail : 'Encara no està engegat'}</span>
     </div>
+  )
+}
+
+// --- Una acció de l'app i els seus passos -----------------------------------------
+
+const STORY_ICON: Record<string, LucideIcon> = {
+  report: Megaphone,
+  vote: ThumbsUp,
+  check: BadgeCheck,
+  pending: Hourglass,
+  board: TrainFront,
+  history: History,
+  data: Radio,
+  view: Eye,
+  ranking: Trophy,
+  profile: UserRound,
+  chart: ChartColumn,
+  connect: Wifi,
+  moderation: ShieldCheck,
+  wait: Clock,
+  other: Activity,
+}
+
+function StoryCard({ story, now, showCommands }: { story: Story; now: number; showCommands: boolean }) {
+  const Icon = STORY_ICON[story.icon] ?? Activity
+  const main = story.steps.find((s) => s.kind !== 'other')?.kind ?? 'other'
+  return (
+    <li className={`capo-story capo-k-${main} ${story.quiet ? 'capo-story--quiet' : ''}`}>
+      <div className="capo-story__head">
+        <span className="capo-story__icon" aria-hidden="true">
+          <Icon size={18} />
+        </span>
+        <div>
+          <p className="capo-story__title">{story.title}</p>
+          <p className="capo-story__meta">
+            {story.who} · {ago(now, story.t)}
+          </p>
+        </div>
+      </div>
+      <ol className="capo-steps">
+        {story.steps.map((step, i) => (
+          <li key={i} className={`capo-step capo-k-${step.kind}`}>
+            <span className="capo-step__n">{i + 1}</span>
+            <div className="capo-step__body">
+              <p className="capo-step__text">
+                {step.text}
+                {step.count > 1 && <span className="capo-step__times"> ×{step.count}</span>}
+              </p>
+              {showCommands && (
+                <code className="capo-step__cmds">
+                  {step.commands.map((c, j) => (
+                    <span key={j}>{c}</span>
+                  ))}
+                </code>
+              )}
+            </div>
+            <span className="capo-chip">{KIND_LABEL[step.kind]}</span>
+          </li>
+        ))}
+      </ol>
+      <p className="capo-story__foot">
+        {story.count === 1 ? '1 ordre' : `${story.count} ordres`} a Redis en{' '}
+        {story.ms < 1 ? 'menys d’1 ms' : `${story.ms.toFixed(1).replace('.', ',')} ms`}
+      </p>
+    </li>
   )
 }
 
@@ -497,9 +587,22 @@ function Fact({ title, children }: { title: string; children: ReactNode }) {
 
 // --- Petites ajudes ------------------------------------------------------------------
 
-const clock = (t: number) => {
-  const d = new Date(t * 1000)
-  return `${d.toLocaleTimeString('ca', { hour12: false })}.${String(d.getMilliseconds()).padStart(3, '0')}`
+/** "ara mateix", "fa 12 s", "fa 3 min" */
+function ago(now: number, t: number) {
+  const seconds = Math.max(0, Math.round(now / 1000 - t))
+  if (seconds < 5) return 'ara mateix'
+  if (seconds < 60) return `fa ${seconds} s`
+  return `fa ${Math.floor(seconds / 60)} min`
+}
+
+/** L'hora actual, que s'actualitza cada segon (per als "fa 12 s"). */
+function useNow() {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+  return now
 }
 
 function flash(el: HTMLElement | undefined) {

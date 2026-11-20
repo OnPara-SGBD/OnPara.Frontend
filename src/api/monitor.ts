@@ -44,9 +44,33 @@ export interface CompareResult {
   }[]
 }
 
+/** Un pas d'una acció, explicat sense paraules tècniques. */
+export interface StoryStep {
+  text: string
+  kind: Kind
+  family: string | null
+  count: number
+  commands: string[] // les ordres de Redis de veritat
+}
+
+/** Una cosa que ha passat a l'app, amb les ordres de Redis agrupades. */
+export interface Story {
+  id: string
+  t: number
+  icon: string
+  who: string
+  client: string
+  title: string
+  steps: StoryStep[]
+  ms: number
+  count: number
+  quiet: boolean
+}
+
 export type MonitorMessage =
   | { type: 'hello'; services: Record<string, string> }
   | { type: 'events'; events: RedisEvent[]; dropped: number }
+  | { type: 'stories'; stories: Story[] }
   | ({ type: 'overview' } & Overview)
   | { type: 'compare_started'; size: number }
   | ({ type: 'compare' } & CompareResult)

@@ -5,16 +5,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { getToken } from '../api/client'
-import type { CompareResult, MonitorMessage, Overview, RedisEvent } from '../api/monitor'
+import type { CompareResult, MonitorMessage, Overview, RedisEvent, Story } from '../api/monitor'
 
 export type FeedEvent = RedisEvent & { id: number }
 
 const MAX_FEED = 80
+const MAX_STORIES = 40
 const RETRY_MS = 2000
 
 export function useRedisMonitor(onEvents?: (events: FeedEvent[]) => void) {
   const [status, setStatus] = useState<'connectant' | 'connectat' | 'tallat' | 'sense permís'>('connectant')
   const [events, setEvents] = useState<FeedEvent[]>([])
+  const [stories, setStories] = useState<Story[]>([])
   const [overview, setOverview] = useState<Overview | null>(null)
   const [services, setServices] = useState<Record<string, string>>({})
   const [comparison, setComparison] = useState<CompareResult | null>(null)
@@ -67,6 +69,11 @@ export function useRedisMonitor(onEvents?: (events: FeedEvent[]) => void) {
             if (!pausedRef.current) setEvents((old) => [...newestFirst, ...old].slice(0, MAX_FEED))
             break
           }
+          case 'stories': {
+            const newestFirst = [...data.stories].reverse()
+            if (!pausedRef.current) setStories((old) => [...newestFirst, ...old].slice(0, MAX_STORIES))
+            break
+          }
           case 'overview': {
             const { type: _type, ...rest } = data
             setOverview(rest)
@@ -105,6 +112,7 @@ export function useRedisMonitor(onEvents?: (events: FeedEvent[]) => void) {
   return {
     status,
     events,
+    stories,
     overview,
     services,
     comparison,
@@ -112,7 +120,10 @@ export function useRedisMonitor(onEvents?: (events: FeedEvent[]) => void) {
     compareFailed,
     paused,
     setPaused,
-    clear: () => setEvents([]),
+    clear: () => {
+      setEvents([])
+      setStories([])
+    },
     compare,
   }
 }
