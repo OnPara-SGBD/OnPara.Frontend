@@ -735,3 +735,14 @@ button.badge--muted {
   align-items: center;
   gap: 6px 12px;
 }
+
+/* Inici: el tren encara no té dades en directe */
+.my-train__nodata {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.my-train__nodata strong {
+  font-size: 22px;
+}

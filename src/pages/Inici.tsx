@@ -42,9 +42,15 @@ function MyTrainCard({ ticket }: { ticket: Ticket }) {
       <div className="my-train__delay">
         {live?.status === 'cancellat' ? (
           <span className="my-train__big">Cancel·lat</span>
+        ) : minutes === null ? (
+          // Renfe encara no n'envia el retard: ho diem, en lloc d'un número buit
+          <span className="my-train__nodata">
+            <strong>Sense dades en directe</strong>
+            <span className="my-train__unit">Encara no sabem si va amb retard. Hora prevista segons l’horari.</span>
+          </span>
         ) : (
           <>
-            <span className="my-train__big mono">{minutes === null ? '—' : formatMinutes(minutes)}</span>
+            <span className="my-train__big mono">{formatMinutes(minutes)}</span>
             <span className="my-train__unit">min · {state.text}</span>
           </>
         )}
