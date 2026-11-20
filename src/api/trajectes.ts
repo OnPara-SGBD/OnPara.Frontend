@@ -29,11 +29,37 @@ export const popularStations = () => request<StationPopular[]>('/stations/popula
  * Trens que fan el trajecte, amb el retard en directe (RF-05).
  * Sense dia ni hora: d'avui a partir d'ara. Amb dia ("2026-11-21") i/o hora ("18:00"): com al web de Renfe.
  */
-export function findTrips(from: string, to: string, day?: string, after?: string) {
+export async function findTrips(from: string, to: string, day?: string, after?: string): Promise<TripsResult> {
   const params = new URLSearchParams({ from, to })
   if (day) params.set('date', day)
   if (after) params.set('after', after)
-  return request<TripOption[]>(`/trips?${params.toString()}`)
+  const token = getToken()
+  const res = await fetch(`/api/trips?${params.toString()}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new ApiError(res.status, `Error ${res.status}`)
+  // L'API diu d'on ha llegit l'horari i quant ha tardat: Server-Timing: horari;dur=0.39;desc="redis"
+  const timing = /dur=([\d.]+)/.exec(res.headers.get('Server-Timing') ?? '')
+  const source = res.headers.get('X-Horari-Font')
+  return {
+    trips: (await res.json()) as TripOption[],
+    horari: source && timing ? { source: source as 'redis' | 'postgres', ms: Number(timing[1]) } : null,
+  }
+}
+
+export type TripsResult = {
+  trips: TripOption[]
+  /** D'on ha sortit l'horari: de la memòria cau de Redis o de PostgreSQL, i quant ha tardat al servidor */
+  horari: { source: 'redis' | 'postgres'; ms: number } | null
+}
+
+export type HorariBench = components['schemas']['HorariBenchOut']
+
+/** La mateixa consulta de l'horari, 5 vegades a PostgreSQL i 5 a Redis: quant tarda cadascun. */
+export function benchTrips(from: string, to: string, day?: string) {
+  const params = new URLSearchParams({ from, to })
+  if (day) params.set('date', day)
+  return request<HorariBench>(`/trips/bench?${params.toString()}`)
 }
 
 /** El proper tren disponible a partir del dia i l'hora, fins a 14 dies endavant. null = no n'hi ha cap. */

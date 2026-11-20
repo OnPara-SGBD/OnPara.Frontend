@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router'
 
 import { ApiError } from '../api/client'
 import { addTicket, findNextTrip, findTrips, type StationRef, type TripOption } from '../api/trajectes'
+import { HorariSpeed } from '../components/HorariSpeed'
 import { PageHeader } from '../components/PageHeader'
 import { ScanTicket } from '../components/ScanTicket'
 import { StationPicker } from '../components/StationPicker'
@@ -152,7 +153,7 @@ export function AfegirTrajectePage() {
     enabled: ready && Boolean(day),
     refetchInterval: isToday ? 30_000 : false, // el retard de cada tren canvia (RF-11)
   })
-  const trips = tripsQuery.data ?? []
+  const trips = tripsQuery.data?.trips ?? []
   const scannedTime = params.get('at') // hora que hi havia al bitllet escanejat
   const selected = trips.find((t) => t.trip_id === picked) ?? closestTo(trips, scannedTime) ?? trips[0]
 
@@ -283,6 +284,14 @@ export function AfegirTrajectePage() {
               />
             ))}
           </ul>
+          {tripsQuery.data?.horari && trips.length > 0 && (
+            <HorariSpeed
+              horari={tripsQuery.data.horari}
+              from={origin!.stop_id}
+              to={destination!.stop_id}
+              day={isToday ? undefined : day}
+            />
+          )}
         </section>
       )}
 

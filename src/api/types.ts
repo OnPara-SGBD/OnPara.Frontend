@@ -106,6 +106,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips/bench": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Quant tarda llegir l'horari d'un dia de PostgreSQL i de Redis */
+        get: operations["bench_trips_trips_bench_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trips": {
         parameters: {
             query?: never;
@@ -659,6 +676,29 @@ export interface components {
              * @enum {string}
              */
             postgres: "ok" | "error";
+        };
+        /**
+         * HorariBenchOut
+         * @description La mateixa consulta de l'horari feta a PostgreSQL i llegida de la memòria cau de Redis.
+         */
+        HorariBenchOut: {
+            /**
+             * Postgres Ms
+             * @description Mediana del JOIN de stop_times + calendari a PostgreSQL
+             */
+            postgres_ms: number;
+            /**
+             * Redis Ms
+             * @description Mediana del GET de la memòria cau de Redis (i llegir-ne el JSON)
+             */
+            redis_ms: number;
+            /**
+             * Trains
+             * @description Quants trens fan aquest trajecte aquell dia
+             */
+            trains: number;
+            /** Runs */
+            runs: number;
         };
         /** LateTrainOut */
         LateTrainOut: {
@@ -1607,6 +1647,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TripOptionOut"] | null;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bench_trips_trips_bench_get: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HorariBenchOut"];
                 };
             };
             /** @description Validation Error */

@@ -584,3 +584,32 @@ button.badge--muted {
   color: var(--accent-deep);
   font-weight: 600;
 }
+
+/* D'on ha sortit l'horari (memòria cau de Redis o PostgreSQL) */
+.horari-speed {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.horari-speed__line,
+.horari-speed__bench {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.horari-speed__compare {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-deep);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
