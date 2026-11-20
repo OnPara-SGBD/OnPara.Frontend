@@ -26,7 +26,7 @@ export function ScanTicket({ onScan }: { onScan: (scan: TicketScan) => void }) {
   const read = scan.data ? summary(scan.data) : null
   const complete = Boolean(scan.data?.origin && scan.data?.destination)
   const error =
-    scan.error instanceof ApiError && [413, 415, 503].includes(scan.error.status)
+    scan.error instanceof ApiError && [413, 415, 429, 503].includes(scan.error.status)
       ? scan.error.message
       : scan.error
         ? 'No s’ha pogut llegir la foto. Torna-ho a provar.'
