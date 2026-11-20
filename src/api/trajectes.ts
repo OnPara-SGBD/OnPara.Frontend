@@ -1,10 +1,70 @@
-// Bloc 2 · Horaris, trajectes i cartera: crides a l'API d'aquest bloc (cerca d'estacions, trens d'un trajecte i la cartera (/tickets)).
-// Fes servir request() de ./client i els tipus de ./types (npm run gen:api).
-//
-// Exemple:
-//   import { request } from './client'
-//   import type { components } from './types'
-//   export type TrainState = components['schemas']['TrainState']
-//   export const getTrain = (tripId: string) => request<TrainState>(`/trains/${tripId}`)
+// Bloc 2 · Horaris, trajectes i cartera: crides a l'API d'aquest bloc
+// (cerca d'estacions, trens d'un trajecte, trajectes consultats i la cartera).
+// Els tipus venen de ./types (regenerats amb: npm run gen:api).
+import { ApiError, getToken, request } from './client'
+import type { components } from './types'
 
-export {}
+export type Station = components['schemas']['StationOut']
+export type StationRef = components['schemas']['StationRef']
+export type Live = components['schemas']['LiveOut']
+export type TripOption = components['schemas']['TripOptionOut']
+export type RecentSearch = components['schemas']['RecentSearchOut']
+export type Ticket = components['schemas']['TicketOut']
+export type TicketIn = components['schemas']['TicketIn']
+
+/** Estacions que s'assemblen al text, encara que estigui mal escrit (RF-04). Redis Search. */
+export const searchStations = (q: string) => request<Station[]>(`/stations?q=${encodeURIComponent(q)}`)
+
+/**
+ * Trens que fan el trajecte, amb el retard en directe (RF-05).
+ * Sense dia ni hora: d'avui a partir d'ara. Amb dia ("2026-11-21") i/o hora ("18:00"): com al web de Renfe.
+ */
+export function findTrips(from: string, to: string, day?: string, after?: string) {
+  const params = new URLSearchParams({ from, to })
+  if (day) params.set('date', day)
+  if (after) params.set('after', after)
+  return request<TripOption[]>(`/trips?${params.toString()}`)
+}
+
+/** Els últims trajectes consultats sense guardar, amb el proper tren de cadascun (RF-10). */
+export const getRecentSearches = () => request<RecentSearch[]>('/trips/recent')
+
+/** La cartera: el tren d'avui, els propers i els anteriors amb el retard final (RF-06, RF-09). */
+export const getTickets = () => request<Ticket[]>('/tickets')
+
+/** Guarda un tren a la cartera (RF-06). 409 si ja hi és. */
+export const addTicket = (body: TicketIn) =>
+  request<Ticket>('/tickets', { method: 'POST', body: JSON.stringify(body) })
+
+export type TicketScan = components['schemas']['TicketScanOut']
+
+/** Llegeix una foto del bitllet amb OCR (RF-08): origen, destinació, dia i hora. Tot pot venir buit. */
+export async function scanTicket(photo: File): Promise<TicketScan> {
+  const token = getToken()
+  const body = new FormData()
+  body.append('photo', photo)
+  // Sense Content-Type: el navegador hi posa el multipart amb el separador correcte
+  const res = await fetch('/api/tickets/scan', {
+    method: 'POST',
+    body,
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) {
+    const detail = await res
+      .json()
+      .then((b: { detail?: unknown }) => (typeof b.detail === 'string' ? b.detail : null))
+      .catch(() => null)
+    throw new ApiError(res.status, detail ?? `Error ${res.status}`)
+  }
+  return (await res.json()) as TicketScan
+}
+
+/** Treu un trajecte de la cartera. L'API respon 204 sense cos, per això no fa servir request(). */
+export async function deleteTicket(id: number): Promise<void> {
+  const token = getToken()
+  const res = await fetch(`/api/tickets/${id}`, {
+    method: 'DELETE',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (!res.ok) throw new ApiError(res.status, `Error ${res.status}`)
+}

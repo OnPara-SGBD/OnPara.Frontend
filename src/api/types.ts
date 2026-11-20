@@ -21,6 +21,109 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Buscar estacions, encara que estigui mal escrit (RF-04) */
+        get: operations["search_stations_stations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips/recent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trajectes que he consultat sense guardar-los (RF-10) */
+        get: operations["recent_trips_trips_recent_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/trips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trens que fan un trajecte, a partir d'ara o del dia i l'hora que triïs (RF-05) */
+        get: operations["find_trips_trips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** La meva cartera: el tren d'avui, els propers i els anteriors (RF-06, RF-09) */
+        get: operations["list_tickets_tickets_get"];
+        put?: never;
+        /** Guardar un tren a la cartera (RF-06) */
+        post: operations["add_ticket_tickets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Escanejar un bitllet: origen, destinació, dia i hora (RF-08) */
+        post: operations["scan_ticket_tickets_scan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tickets/{ticket_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Treure un trajecte de la cartera */
+        delete: operations["delete_ticket_tickets__ticket_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trips/{trip_id}/checkin": {
         parameters: {
             query?: never;
@@ -383,6 +486,14 @@ export interface components {
              */
             demo: boolean;
         };
+        /** Body_scan_ticket_tickets_scan_post */
+        Body_scan_ticket_tickets_scan_post: {
+            /**
+             * Photo
+             * @description Foto del bitllet
+             */
+            photo: string;
+        };
         /** CheckinOut */
         CheckinOut: {
             /** Trip Id */
@@ -534,6 +645,28 @@ export interface components {
             avg_delay_min: number;
             /** Max Delay Min */
             max_delay_min: number;
+        };
+        /**
+         * LiveOut
+         * @description L'estat en directe del tren, llegit de train:{trip_id} (Redis, bloc 1).
+         */
+        LiveOut: {
+            /** Status */
+            status?: ("programat" | "en_curs" | "cancellat" | "finalitzat") | null;
+            /**
+             * Delay S
+             * @description Retard oficial en segons; negatiu si va avançat
+             */
+            delay_s?: number | null;
+            /** Next Stop Id */
+            next_stop_id?: string | null;
+            /** Next Stop Name */
+            next_stop_name?: string | null;
+            /**
+             * Updated At
+             * @description Quan va arribar la dada de Renfe (ISO 8601, UTC)
+             */
+            updated_at?: string | null;
         };
         /** LoginIn */
         LoginIn: {
@@ -692,6 +825,16 @@ export interface components {
              */
             evaluated: number;
         };
+        /**
+         * RecentSearchOut
+         * @description Un trajecte que l'usuari ha consultat sense guardar-lo (RF-10).
+         */
+        RecentSearchOut: {
+            origin: components["schemas"]["StationRef"];
+            destination: components["schemas"]["StationRef"];
+            /** @description El proper tren que fa aquest trajecte, si n'hi ha avui */
+            next_trip: components["schemas"]["TripOptionOut"] | null;
+        };
         /** RegisterIn */
         RegisterIn: {
             /**
@@ -819,6 +962,35 @@ export interface components {
             token_type: "bearer";
             user: components["schemas"]["UserOut"];
         };
+        /** StationOut */
+        StationOut: {
+            /**
+             * Stop Id
+             * @example 71801
+             */
+            stop_id: string;
+            /**
+             * Name
+             * @example Barcelona-Sants
+             */
+            name: string;
+            /**
+             * Lines
+             * @description Línies que hi paren
+             * @example [
+             *       "R11",
+             *       "R2"
+             *     ]
+             */
+            lines: string[];
+        };
+        /** StationRef */
+        StationRef: {
+            /** Stop Id */
+            stop_id: string;
+            /** Name */
+            name: string;
+        };
         /** StatsOut */
         StatsOut: {
             /** Reports */
@@ -850,6 +1022,120 @@ export interface components {
             passed: boolean;
             /** Is Next */
             is_next: boolean;
+        };
+        /** TicketIn */
+        TicketIn: {
+            /**
+             * Trip Id
+             * @example demo-R11-0805
+             */
+            trip_id: string;
+            /**
+             * Origin Stop Id
+             * @example demo-girona
+             */
+            origin_stop_id: string;
+            /**
+             * Destination Stop Id
+             * @example demo-sants
+             */
+            destination_stop_id: string;
+            /**
+             * Service Date
+             * @description Dia del viatge. Per defecte, avui
+             */
+            service_date?: string | null;
+            /**
+             * Source
+             * @description ocr si s'ha omplert escanejant el bitllet
+             * @default manual
+             * @enum {string}
+             */
+            source: "manual" | "ocr";
+        };
+        /** TicketOut */
+        TicketOut: {
+            /** Id */
+            id: number;
+            /** Trip Id */
+            trip_id: string;
+            /**
+             * Service Date
+             * Format: date
+             */
+            service_date: string;
+            origin: components["schemas"]["StationRef"];
+            destination: components["schemas"]["StationRef"];
+            /**
+             * Route
+             * @description Null si el tren ja no és a l'horari de Renfe
+             */
+            route: string | null;
+            /** Route Color */
+            route_color?: string | null;
+            /** Headsign */
+            headsign?: string | null;
+            /**
+             * Departure
+             * @description Sortida programada de l'origen, HH:MM
+             */
+            departure: string | null;
+            /**
+             * Arrival
+             * @description Arribada programada a la destinació, HH:MM
+             */
+            arrival: string | null;
+            /** Departure At */
+            departure_at?: string | null;
+            /** Arrival At */
+            arrival_at?: string | null;
+            /**
+             * Next Stop Scheduled
+             * @description Hora programada a la propera parada del tren (HH:MM), si va en directe
+             */
+            next_stop_scheduled?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "manual" | "ocr";
+            /**
+             * When
+             * @description avui: el proper tren d'avui que encara no ha arribat; proper: més endavant; anterior: ja ha arribat
+             * @enum {string}
+             */
+            when: "avui" | "proper" | "anterior";
+            live?: components["schemas"]["LiveOut"] | null;
+            /**
+             * Final Delay S
+             * @description Retard amb què va arribar (només els anteriors), si se sap (RF-09)
+             */
+            final_delay_s?: number | null;
+            /**
+             * Reports
+             * @description Avisos dels viatgers en aquest tren les últimes hores (bloc 3). Només els d'avui
+             * @default 0
+             */
+            reports: number;
+        };
+        /**
+         * TicketScanOut
+         * @description El que s'ha llegit d'un bitllet escanejat (RF-08). Tot pot faltar: l'usuari ho revisa.
+         */
+        TicketScanOut: {
+            origin: components["schemas"]["StationRef"] | null;
+            destination: components["schemas"]["StationRef"] | null;
+            /**
+             * Service Date
+             * @description Dia del viatge que hi ha imprès
+             */
+            service_date: string | null;
+            /**
+             * Departure
+             * @description Hora de sortida que hi ha impresa, HH:MM
+             * @example 08:05
+             */
+            departure: string | null;
         };
         /**
          * TrainLive
@@ -915,6 +1201,64 @@ export interface components {
             checked_in: boolean;
             /** Stops */
             stops: components["schemas"]["StopOut"][];
+        };
+        /**
+         * TripOptionOut
+         * @description Un tren que fa el trajecte demanat (RF-05).
+         */
+        TripOptionOut: {
+            /**
+             * Trip Id
+             * @example 5122J15770R11
+             */
+            trip_id: string;
+            /**
+             * Service Date
+             * Format: date
+             */
+            service_date: string;
+            /**
+             * Route
+             * @example R11
+             */
+            route: string;
+            /**
+             * Route Color
+             * @description Color oficial de la línia, sense #
+             */
+            route_color?: string | null;
+            /**
+             * Headsign
+             * @description Destinació final del tren
+             */
+            headsign?: string | null;
+            /**
+             * Departure
+             * @description Sortida programada de l'origen, HH:MM
+             * @example 08:05
+             */
+            departure: string;
+            /**
+             * Arrival
+             * @description Arribada programada a la destinació, HH:MM
+             * @example 09:24
+             */
+            arrival: string;
+            /**
+             * Departure At
+             * Format: date-time
+             * @description Sortida programada, amb data i zona horària
+             */
+            departure_at: string;
+            /**
+             * Arrival At
+             * Format: date-time
+             */
+            arrival_at: string;
+            /** Duration Min */
+            duration_min: number;
+            /** @description Null si Renfe encara no en dona dades */
+            live?: components["schemas"]["LiveOut"] | null;
         };
         /** UserOut */
         UserOut: {
@@ -1023,6 +1367,253 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    search_stations_stations_get: {
+        parameters: {
+            query: {
+                /** @description Text escrit: "girona", "Barna Sants"... */
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recent_trips_trips_recent_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecentSearchOut"][];
+                };
+            };
+        };
+    };
+    find_trips_trips_get: {
+        parameters: {
+            query: {
+                /** @description stop_id de l'origen */
+                from: string;
+                /** @description stop_id de la destinació */
+                to: string;
+                /** @description Un altre dia (per defecte, avui a partir d'ara) */
+                date?: string | null;
+                /** @description Trens que surten a partir d'aquesta hora, HH:MM (per defecte, ara) */
+                after?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TripOptionOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tickets_tickets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"][];
+                };
+            };
+        };
+    };
+    add_ticket_tickets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TicketIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketOut"];
+                };
+            };
+            /** @description El tren no fa aquest trajecte */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Ja el tens a la cartera */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    scan_ticket_tickets_scan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_scan_ticket_tickets_scan_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TicketScanOut"];
+                };
+            };
+            /** @description La foto fa més de 8 MB */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No és una imatge */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description El servidor no té Tesseract instal·lat */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    delete_ticket_tickets__ticket_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ticket_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No és a la teva cartera */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

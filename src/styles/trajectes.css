@@ -1,0 +1,555 @@
+/* Bloc 2 · Inici, Cartera i Afegir bitllet. Només variables de tokens.css. */
+
+.section-label {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.line-tag {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: #fff;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  vertical-align: 1px;
+}
+
+/* --- Camp d'estació amb suggeriments --- */
+.station-picker {
+  position: relative;
+}
+
+.station-list {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  right: 0;
+  margin: 4px 0 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.12);
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+.station-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.station-list button:hover,
+.station-list button:focus-visible {
+  background: var(--surface-2);
+}
+
+.station-list__name {
+  flex: 1;
+}
+
+.station-list__lines {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.station-list__demo {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.station-list__empty {
+  padding: 10px;
+  color: var(--muted);
+}
+
+.swap-button {
+  align-self: flex-end;
+  margin: -6px 0;
+}
+
+/* --- Llista de trens per triar --- */
+.trip-choices,
+.ticket-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trip-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trip-choice--selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.trip-choice__dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border);
+  border-radius: 50%;
+}
+
+.trip-choice--selected .trip-choice__dot {
+  border: 5px solid var(--accent);
+}
+
+.trip-choice__time,
+.ticket__time {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.trip-choice__info,
+.ticket__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trip-choice__status {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.trip-choice__status--late,
+.trip-choice__status--cancelled {
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+/* --- Cartera --- */
+.ticket {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.ticket__main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 12px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ticket__day {
+  width: 56px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ticket-list--past .ticket {
+  opacity: 0.8;
+}
+
+/* --- Inici: el meu tren --- */
+.my-train {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.my-train__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.my-train__route {
+  flex: 1;
+  font-weight: 600;
+}
+
+.live-dot {
+  font-size: 12px;
+  color: var(--live);
+}
+
+.live-dot::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--live);
+}
+
+.my-train__delay {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.my-train__big {
+  font-size: 56px;
+  line-height: 1;
+  font-weight: 700;
+  color: var(--delay);
+}
+
+.my-train__unit {
+  color: var(--muted-on-dark);
+}
+
+.my-train__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.my-train__facts dt {
+  font-size: 12px;
+  color: var(--muted-on-dark);
+}
+
+.my-train__facts dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+}
+
+.my-train__old {
+  margin-left: 6px;
+  font-weight: 400;
+  color: var(--muted-on-dark);
+}
+
+.my-train__ago {
+  margin: 0;
+  font-size: 12px;
+  color: var(--muted-on-dark);
+}
+
+.my-train__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.my-train__more {
+  color: var(--muted-on-dark);
+  font-size: 14px;
+  text-align: center;
+}
+
+.station-picker__hint {
+  margin: 4px 0 0;
+  color: var(--accent-deep);
+}
+
+/* Dia i hora, com al web de Renfe */
+.when-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+/* Escanejar el bitllet (RF-08) */
+.scan {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.scan__status {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* --- Trajecte dibuixat com un tros de línia (TripLine) --- */
+.trip-line {
+  --line: var(--accent);
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: start;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.trip-line__end {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trip-line__end--right {
+  align-items: flex-end;
+  text-align: right;
+}
+
+.trip-line__time {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.trip-line__station {
+  max-width: 120px;
+  font-size: 13px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.trip-line__track {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 24px; /* alineat amb l'hora */
+  min-width: 0;
+}
+
+.trip-line__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 2.5px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface);
+}
+
+.trip-line__rail {
+  flex: 1;
+  min-width: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--line);
+}
+
+.trip-line__label {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+}
+
+.trip-line__duration {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.trip-line__old {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.trip-line__late {
+  color: var(--accent-deep);
+}
+
+/* --- Senyals: retard, cancel·lació i avisos dels viatgers --- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge--late {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.badge--ok {
+  background: #dcf2e3;
+  color: #17643a;
+}
+
+.badge--alert {
+  background: #fde2e2;
+  color: var(--danger);
+}
+
+.badge--muted {
+  background: var(--surface-2);
+  color: var(--muted);
+}
+
+.badge--danger {
+  background: var(--danger);
+  color: #fff;
+  cursor: pointer;
+}
+
+button.badge--muted {
+  cursor: pointer;
+}
+
+/* --- Targeta de la cartera (TicketCard) --- */
+.ticket {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+}
+
+.ticket__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 0 14px;
+}
+
+.ticket__head .ticket__day {
+  width: auto;
+}
+
+.ticket__badges {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ticket__confirm {
+  display: flex;
+  gap: 4px;
+}
+
+.ticket__delete {
+  width: 32px;
+  height: 32px;
+}
+
+.ticket__body {
+  display: block;
+  padding: 6px 14px 14px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ticket--past {
+  opacity: 0.85;
+}
+
+/* Tota la targeta obre el tren: l'enllaç s'estira per sobre; la paperera queda per damunt */
+.ticket {
+  position: relative;
+}
+
+.ticket__link::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.ticket__delete {
+  position: relative;
+  z-index: 1;
+}
+
+.ticket:hover {
+  border-color: var(--ink-2);
+}
+
+.ticket:has(.ticket__link:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* --- Finestra de confirmació (ConfirmDialog) --- */
+.confirm-dialog {
+  width: min(400px, calc(100vw - 32px));
+  padding: 20px;
+  border: 0;
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 20px 50px rgb(0 0 0 / 0.25);
+}
+
+.confirm-dialog::backdrop {
+  background: rgb(22 24 29 / 0.55);
+}
+
+.confirm-dialog__title {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
+
+.confirm-dialog__ticket {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.confirm-dialog__ticket .ticket__day {
+  margin: 0 0 6px;
+}
+
+.confirm-dialog__actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.button.confirm-dialog__danger,
+.button.confirm-dialog__danger:hover {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: #fff;
+}
