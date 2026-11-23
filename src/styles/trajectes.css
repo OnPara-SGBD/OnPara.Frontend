@@ -936,3 +936,49 @@ button.badge--muted {
   font-weight: 600;
   color: var(--accent-deep);
 }
+
+/* --- Inici: "Després avui" sota la targeta del tren --- */
+.later-today {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: -6px;
+  padding: 0 4px;
+}
+
+.later-today__label {
+  flex: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.later-today__list {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.later-today__train {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.later-today__all {
+  display: inline-flex;
+  flex: none;
+  color: var(--muted);
+}

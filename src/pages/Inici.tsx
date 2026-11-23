@@ -6,11 +6,12 @@ import { getTickets, type Ticket } from '../api/trajectes'
 import { ApiStatus } from '../components/ApiStatus'
 import { AvisBanner } from '../components/AvisBanner'
 import { CheckinButton } from '../components/CheckinButton'
+import { LaterToday } from '../components/LaterToday'
 import { ProfileChip } from '../components/ProfileChip'
 import { TravellerReports } from '../components/TravellerReports'
 import { useExpiredSession } from '../hooks/useExpiredSession'
 import { useSession } from '../hooks/useSession'
-import { addToHhmm, delayMinutes, delayText, formatAgo, formatMinutes, lineColor, shiftTime } from '../lib/trajectes'
+import { addToHhmm, delayMinutes, delayText, formatAgo, formatMinutes, lineColor, shiftTime, todayIso } from '../lib/trajectes'
 import '../styles/trajectes.css'
 
 function todayLabel() {
@@ -107,6 +108,11 @@ export function IniciPage() {
   useExpiredSession(tickets.error)
   const today = tickets.data?.find((t) => t.when === 'avui')
   const upcoming = tickets.data?.find((t) => t.when === 'proper')
+  // La resta de trens d'avui que encara han de passar, del més aviat al més tard
+  const todayDate = todayIso()
+  const laterToday = (tickets.data ?? [])
+    .filter((t) => t.id !== today?.id && t.when !== 'anterior' && t.service_date === todayDate)
+    .sort((a, b) => (a.departure_at ?? '').localeCompare(b.departure_at ?? ''))
 
   return (
     <main className="page">
@@ -134,6 +140,7 @@ export function IniciPage() {
       {tickets.isError && <p className="form-error">No s’ha pogut carregar la cartera.</p>}
 
       {today && <MyTrainCard ticket={today} />}
+      {today && <LaterToday tickets={laterToday} />}
       {today && <TravellerReports tripId={today.trip_id} />}
 
       {isLoggedIn && tickets.isSuccess && !today && (
