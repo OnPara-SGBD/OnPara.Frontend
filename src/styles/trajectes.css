@@ -982,3 +982,70 @@ button.badge--muted {
   flex: none;
   color: var(--muted);
 }
+
+/* --- Trajectes amb transbord (RF-05) --- */
+.transfer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.transfer {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border);
+}
+
+.transfer__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.transfer__total {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+
+.transfer__leg {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.transfer__wait {
+  align-self: center;
+  margin: 4px 0 0;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  font-size: 12px;
+  color: var(--ink-2);
+}
+
+.transfer__risk {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--danger);
+}
+
+/* Als transbords, l'estació del mig té un nom llarg: més estreta perquè la línia no toqui l'hora */
+.transfer .trip-line__station {
+  max-width: 88px;
+}
+
+.transfer .trip-line {
+  gap: 6px;
+}

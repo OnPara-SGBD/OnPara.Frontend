@@ -89,6 +89,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trips/transfers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trajectes amb un transbord, per quan no hi ha tren directe (RF-05) */
+        get: operations["find_transfers_trips_transfers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/trips/next": {
         parameters: {
             query?: never;
@@ -113,7 +130,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Quant tarda llegir l'horari d'un dia de PostgreSQL i de Redis */
+        /** Quant tarda llegir l'horari d'un dia de PostgreSQL i de Redis (només administradors) */
         get: operations["bench_trips_trips_bench_get"];
         put?: never;
         post?: never;
@@ -1510,6 +1527,41 @@ export interface components {
             stops: components["schemas"]["StopOut"][];
         };
         /**
+         * TransferOut
+         * @description Un trajecte amb un transbord (RF-05): dos trens i on es canvia.
+         */
+        TransferOut: {
+            /**
+             * Legs
+             * @description Els dos trens, en ordre: fins al transbord i des del transbord
+             */
+            legs: components["schemas"]["TripOptionOut"][];
+            /** @description L'estació on es canvia de tren */
+            transfer: components["schemas"]["StationRef"];
+            /**
+             * Wait Min
+             * @description Minuts d'espera a l'estació de transbord, segons l'horari
+             */
+            wait_min: number;
+            /**
+             * Departure
+             * @example 08:12
+             */
+            departure: string;
+            /**
+             * Arrival
+             * @example 09:40
+             */
+            arrival: string;
+            /** Duration Min */
+            duration_min: number;
+            /**
+             * At Risk
+             * @description Amb el retard en directe, potser no s'arriba a temps al segon tren (menys de 2 min per canviar)
+             */
+            at_risk: boolean;
+        };
+        /**
          * TripOptionOut
          * @description Un tren que fa el trajecte demanat (RF-05).
          */
@@ -1784,6 +1836,44 @@ export interface operations {
             };
         };
     };
+    find_transfers_trips_transfers_get: {
+        parameters: {
+            query: {
+                /** @description stop_id de l'origen */
+                from: string;
+                /** @description stop_id de la destinació */
+                to: string;
+                /** @description Un altre dia (per defecte, avui a partir d'ara) */
+                date?: string | null;
+                /** @description A partir d'aquesta hora, HH:MM (per defecte, ara) */
+                after?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     next_trip_trips_next_get: {
         parameters: {
             query: {
@@ -1843,6 +1933,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HorariBenchOut"];
                 };
+            };
+            /** @description No ets administrador */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2004,6 +2101,13 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+            /** @description Massa bitllets escanejats l'última hora */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description El servidor no té Tesseract instal·lat */
             503: {

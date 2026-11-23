@@ -3,13 +3,14 @@ import { ArrowUpDown, Eye, Plus } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { ApiError } from '../api/client'
-import { addTicket, findNextTrip, findTrips, type StationRef, type TripOption } from '../api/trajectes'
+import { addTicket, findNextTrip, findTransfers, findTrips, type StationRef, type TripOption } from '../api/trajectes'
 import { HabitualForm } from '../components/HabitualForm'
 import { HorariSpeed } from '../components/HorariSpeed'
 import { useSession } from '../hooks/useSession'
 import { PageHeader } from '../components/PageHeader'
 import { ScanTicket } from '../components/ScanTicket'
 import { StationPicker } from '../components/StationPicker'
+import { TransferOptions } from '../components/TransferOptions'
 import { TripLine } from '../components/TripLine'
 import { dayLabel, delayText, shiftTime, todayIso } from '../lib/trajectes'
 import '../styles/trajectes.css'
@@ -69,19 +70,27 @@ function TripChoice({ trip, selected, onSelect }: { trip: TripOption; selected: 
  * o que no n'hi ha cap si les dues estacions no tenen cap tren directe.
  */
 function NoTrips(props: {
-  from: string
-  to: string
+  origin: StationRef
+  destination: StationRef
   day?: string
   hour: string
   isToday: boolean
   onGo: (trip: TripOption) => void
 }) {
-  const { from, to, day, hour, isToday, onGo } = props
+  const { origin, destination, day, hour, isToday, onGo } = props
+  const from = origin.stop_id
+  const to = destination.stop_id
   const next = useQuery({
     queryKey: ['next-trip', from, to, day, hour],
     queryFn: () => findNextTrip(from, to, day, hour || undefined),
   })
-  const when = isToday && !hour ? 'Avui ja no queden trens' : `No hi ha trens ${isToday ? 'avui' : 'aquest dia'}${hour ? ` a partir de les ${hour}` : ''}`
+  // Si no hi ha tren directe, potser sí amb un canvi de tren
+  const transfers = useQuery({
+    queryKey: ['transfers', from, to, day, hour],
+    queryFn: () => findTransfers(from, to, day, hour || undefined),
+  })
+  const withTransfer = transfers.data ?? []
+  const when = isToday && !hour ? 'Avui ja no queden trens directes' : `No hi ha trens directes ${isToday ? 'avui' : 'aquest dia'}${hour ? ` a partir de les ${hour}` : ''}`
 
   return (
     <div className="card no-trips">
@@ -98,11 +107,19 @@ function NoTrips(props: {
           </button>
         </>
       )}
-      {next.isSuccess && !next.data && (
+      {next.isSuccess && !next.data && withTransfer.length === 0 && transfers.isSuccess && (
         <p className="subtitle">
-          No n’hi ha cap: entre aquestes dues estacions no hi passa cap tren directe en els propers 14 dies. Si són
-          de línies diferents, cal fer transbord (de moment OnPara només mostra trens directes).
+          Entre aquestes dues estacions no hi passa cap tren directe, i tampoc no n’hem trobat cap combinació amb un
+          sol canvi de tren.
         </p>
+      )}
+      {withTransfer.length > 0 && (
+        <>
+          <p className="subtitle">
+            {next.data ? 'També pots anar-hi amb un canvi de tren:' : 'No hi ha cap tren directe, però hi pots anar amb un canvi de tren:'}
+          </p>
+          <TransferOptions options={withTransfer} origin={origin} destination={destination} />
+        </>
       )}
     </div>
   )
@@ -262,8 +279,8 @@ export function AfegirTrajectePage() {
           {tripsQuery.isError && <p className="form-error">No s’han pogut carregar els trens.</p>}
           {tripsQuery.isSuccess && trips.length === 0 && (
             <NoTrips
-              from={origin!.stop_id}
-              to={destination!.stop_id}
+              origin={origin!}
+              destination={destination!}
               day={isToday ? undefined : day}
               hour={hour}
               isToday={isToday}

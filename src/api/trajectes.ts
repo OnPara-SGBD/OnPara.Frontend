@@ -70,6 +70,16 @@ export function findNextTrip(from: string, to: string, day?: string, after?: str
   return request<TripOption | null>(`/trips/next?${params.toString()}`)
 }
 
+export type Transfer = components['schemas']['TransferOut']
+
+/** Trajectes amb un transbord, per quan no hi ha cap tren directe. */
+export function findTransfers(from: string, to: string, day?: string, after?: string) {
+  const params = new URLSearchParams({ from, to })
+  if (day) params.set('date', day)
+  if (after) params.set('after', after)
+  return request<Transfer[]>(`/trips/transfers?${params.toString()}`)
+}
+
 /** Els últims trajectes consultats sense guardar, amb el proper tren de cadascun (RF-10). */
 export const getRecentSearches = () => request<RecentSearch[]>('/trips/recent')
 
