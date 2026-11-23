@@ -937,7 +937,7 @@ button.badge--muted {
   color: var(--accent-deep);
 }
 
-/* --- Inici: "Després avui" sota la targeta del tren --- */
+/* --- Inici: "Propers d'avui" sota la targeta del tren --- */
 .later-today {
   display: flex;
   align-items: center;

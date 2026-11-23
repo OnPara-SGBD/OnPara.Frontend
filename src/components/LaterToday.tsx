@@ -14,14 +14,14 @@ function signal(ticket: Ticket): { text: string; tone: 'late' | 'alert' } | null
 }
 
 /**
- * Bloc 2 · A l'Inici, sota el tren d'ara: la resta de trens d'avui de la cartera ("Després avui:
+ * Bloc 2 · A l'Inici, sota el tren d'ara: la resta de trens d'avui de la cartera ("Propers d'avui:
  * 14:30 · 19:16"). Cada hora obre el seu tren i, si en algun hi ha retard o està cancel·lat, es veu aquí.
  */
 export function LaterToday({ tickets }: { tickets: Ticket[] }) {
   if (tickets.length === 0) return null
   return (
     <nav className="later-today" aria-label="Els teus altres trens d'avui">
-      <span className="later-today__label">Després avui:</span>
+      <span className="later-today__label">Propers d’avui:</span>
       <ul className="later-today__list">
         {tickets.map((ticket) => {
           const s = signal(ticket)
