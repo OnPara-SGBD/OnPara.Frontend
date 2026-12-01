@@ -1,10 +1,9 @@
-// Bloc 3 · Reports i temps real: crides a l'API d'aquest bloc
-// (check-in, reports, vots i parades del tren).
-// Els tipus venen de ./types (regenerats amb: npm run gen:api).
+// Crides a l'API de reports, check-in, vots i parades
 
 import { request } from './client'
 import type { components } from './types'
 
+export type CheckinIn = components['schemas']['CheckinIn']
 export type CheckinOut = components['schemas']['CheckinOut']
 export type ReportIn = components['schemas']['ReportIn']
 export type ReportOut = components['schemas']['ReportOut']
@@ -28,9 +27,10 @@ export const CATEGORY_LABELS: Record<Category, string> = Object.fromEntries(
   CATEGORIES.map((item) => [item.value, item.label]),
 ) as Record<Category, string>
 
-export function checkinTrip(tripId: string): Promise<CheckinOut> {
+export function checkinTrip(tripId: string, coords?: CheckinIn): Promise<CheckinOut> {
   return request<CheckinOut>(`/trips/${encodeURIComponent(tripId)}/checkin`, {
     method: 'POST',
+    ...(coords ? { body: JSON.stringify(coords) } : {}),
   })
 }
 

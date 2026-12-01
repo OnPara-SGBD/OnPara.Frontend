@@ -1,6 +1,3 @@
-/* Bloc 3 · Estils de les pantalles Tren en directe (3) i Reportar (4).
-   Fa servir només les variables de tokens.css per encaixar amb el disseny. */
-
 .live-hero__top {
   display: flex;
   align-items: center;
@@ -70,10 +67,66 @@
   gap: 10px;
 }
 
+.live-toast {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .checkin-btn--done {
   background: var(--trusted-bg);
   border-color: var(--trusted-ink);
   color: var(--trusted-ink);
+}
+
+/* verificacio GPS */
+.gps-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.gps-banner--verified {
+  background: var(--trusted-bg);
+  border-color: var(--trusted-ink);
+  color: var(--trusted-ink);
+}
+
+.gps-banner__text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.3;
+}
+
+.gps-btn {
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--ink);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.gps-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
 }
 
 .section-heading {
@@ -85,7 +138,7 @@
   color: var(--muted);
 }
 
-/* Reports dels viatgers */
+/* reports */
 .report-list {
   display: flex;
   flex-direction: column;
@@ -116,6 +169,7 @@
 .chip {
   display: inline-flex;
   align-items: center;
+  gap: 4px;
   padding: 3px 9px;
   border-radius: 999px;
   font-size: 12px;
@@ -132,6 +186,11 @@
 .chip--category {
   background: var(--accent-soft);
   color: var(--accent-deep);
+}
+
+.chip--gps {
+  background: var(--surface-2);
+  color: var(--ink);
 }
 
 .report-card__comment {
@@ -178,7 +237,7 @@
   cursor: default;
 }
 
-/* Llista de parades */
+/* parades */
 .stop-list {
   list-style: none;
   margin: 0;
@@ -248,7 +307,7 @@
   font-weight: 700;
 }
 
-/* Pantalla Reportar (màxim 2 tocs) */
+/* pantalla reportar */
 .category-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);

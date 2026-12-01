@@ -1,13 +1,28 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+// WebSocket per rebre canvis del tren en directe
 
-/**
- * Bloc 3 · Subscriu la pantalla al WebSocket /ws/trips/{tripId} (RF-34).
- * Quan arriba un canvi (estat, report, vots o riders), refresca les dades del tren al moment.
- */
-export function useTrainLive(tripId: string | undefined): boolean {
+import { useQueryClient } from '@tanstack/react-query'
+import { useEffect, useRef, useState } from 'react'
+
+export type LiveEvent = {
+  type?: string
+  train?: Record<string, string>
+  report?: Record<string, string>
+  riders?: number
+  report_id?: number
+  status?: string
+}
+
+export function useTrainLive(
+  tripId: string | undefined,
+  onEvent?: (event: LiveEvent) => void,
+): boolean {
   const queryClient = useQueryClient()
   const [connected, setConnected] = useState(false)
+  const onEventRef = useRef(onEvent)
+
+  useEffect(() => {
+    onEventRef.current = onEvent
+  }, [onEvent])
 
   useEffect(() => {
     if (!tripId) return
@@ -25,9 +40,16 @@ export function useTrainLive(tripId: string | undefined): boolean {
         if (!closed) setConnected(true)
       }
 
-      socket.onmessage = () => {
+      socket.onmessage = (msg) => {
         void queryClient.invalidateQueries({ queryKey: ['train-stops', tripId] })
         void queryClient.invalidateQueries({ queryKey: ['trip-reports', tripId] })
+        void queryClient.invalidateQueries({ queryKey: ['train-forecast', tripId] })
+        try {
+          const parsed = JSON.parse(String(msg.data)) as LiveEvent
+          onEventRef.current?.(parsed)
+        } catch {
+          // missatge no JSON
+        }
       }
 
       socket.onclose = () => {

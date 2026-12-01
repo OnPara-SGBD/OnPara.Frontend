@@ -1,27 +1,40 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Clock, Radio, ThumbsDown, ThumbsUp, TriangleAlert, Users } from 'lucide-react'
-import { useState } from 'react'
+import { Clock, MapPin, Radio, ThumbsDown, ThumbsUp, TriangleAlert, Users } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { ApiError } from '../api/client'
-import { CATEGORY_LABELS, getTrainStops, getTripReports, voteReport } from '../api/reports'
-import { DelayForecast } from '../components/DelayForecast'
-import { PunctualityChart } from '../components/PunctualityChart'
+import {
+  CATEGORY_LABELS,
+  checkinTrip,
+  getTrainStops,
+  getTripReports,
+  voteReport,
+} from '../api/reports'
+import type { Category } from '../api/reports'
 import { CheckinButton } from '../components/CheckinButton'
+import { DelayForecast } from '../components/DelayForecast'
 import { PageHeader } from '../components/PageHeader'
+import { PunctualityChart } from '../components/PunctualityChart'
+import { useExpiredSession } from '../hooks/useExpiredSession'
+import { useGeolocation } from '../hooks/useGeolocation'
 import { useTrainLive } from '../hooks/useTrainLive'
+import type { LiveEvent } from '../hooks/useTrainLive'
 import '../styles/reports.css'
 
-function formatAgo(iso?: string | null): string {
+function formatAgo(iso: string | null | undefined, nowMs: number): string {
   if (!iso) return ''
-  const diffSec = Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / 1000))
+  const diffSec = Math.max(0, Math.floor((nowMs - Date.parse(iso)) / 1000))
   if (diffSec < 60) return `fa ${diffSec} s`
   const diffMin = Math.floor(diffSec / 60)
   if (diffMin < 60) return `fa ${diffMin} min`
   return `fa ${Math.floor(diffMin / 60)} h`
 }
 
-function formatDelayLabel(status?: string | null, delaySec?: number | null): { text: string; tone: 'delay' | 'ok' | 'cancelled' } {
+function formatDelayLabel(
+  status?: string | null,
+  delaySec?: number | null,
+): { text: string; tone: 'delay' | 'ok' | 'cancelled' } {
   if (status === 'cancellat') return { text: 'TREN CANCEL·LAT', tone: 'cancelled' }
   if (delaySec === null || delaySec === undefined) return { text: 'Sense dada en directe', tone: 'ok' }
   const mins = Math.round(delaySec / 60)
@@ -30,12 +43,53 @@ function formatDelayLabel(status?: string | null, delaySec?: number | null): { t
   return { text: 'Puntual (0 min)', tone: 'ok' }
 }
 
-// Pantalla 3 · Tren en directe (Bloc 3)
+function describeLiveEvent(event: LiveEvent): string | null {
+  if (event.type === 'report' && event.report?.category) {
+    const cat = event.report.category as Category
+    const label = CATEGORY_LABELS[cat] ?? event.report.category
+    return `Nou report: ${label}`
+  }
+  if (event.type === 'estat' && event.train) {
+    if (event.train.status === 'cancellat') return 'Avís: aquest tren ha estat cancel·lat'
+    if (event.train.delay_s !== undefined) {
+      const mins = Math.round(Number(event.train.delay_s) / 60)
+      return mins > 0 ? `Retard actualitzat: +${mins} min` : 'Estat del tren actualitzat'
+    }
+  }
+  if (event.type === 'vots' && event.status === 'fiable') {
+    return 'Un report ha passat a Fiable'
+  }
+  return null
+}
+
+// Pantalla 3 - Tren en directe
 export function TrenPage() {
   const { tripId = '' } = useParams()
   const queryClient = useQueryClient()
-  const liveConnected = useTrainLive(tripId)
+  const geo = useGeolocation()
+
   const [voteError, setVoteError] = useState<string | null>(null)
+  const [gpsFeedback, setGpsFeedback] = useState<string | null>(null)
+  const [liveNotice, setLiveNotice] = useState<string | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowMs(Date.now()), 15_000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    if (!liveNotice) return
+    const timer = window.setTimeout(() => setLiveNotice(null), 5000)
+    return () => window.clearTimeout(timer)
+  }, [liveNotice])
+
+  const handleLiveEvent = useCallback((event: LiveEvent) => {
+    const text = describeLiveEvent(event)
+    if (text) setLiveNotice(text)
+  }, [])
+
+  const liveConnected = useTrainLive(tripId, handleLiveEvent)
 
   const stopsQuery = useQuery({
     queryKey: ['train-stops', tripId],
@@ -49,6 +103,8 @@ export function TrenPage() {
     enabled: Boolean(tripId),
   })
 
+  useExpiredSession(stopsQuery.error, reportsQuery.error)
+
   const voteMutation = useMutation({
     mutationFn: ({ reportId, vote }: { reportId: number; vote: 1 | -1 }) => voteReport(reportId, vote),
     onMutate: () => setVoteError(null),
@@ -57,12 +113,34 @@ export function TrenPage() {
     },
     onError: (err) => {
       if (err instanceof ApiError && err.status === 400) {
-        setVoteError('No pots confirmar ni desmentir el teu propi report.')
+        setVoteError(err.message || 'No pots confirmar ni desmentir el teu propi report.')
       } else {
-        setVoteError('No s’ha pogut guardar el vot.')
+        setVoteError("No s'ha pogut guardar el vot.")
       }
     },
   })
+
+  const gpsCheckinMutation = useMutation({
+    mutationFn: (coords: { lat: number; lon: number }) => checkinTrip(tripId, coords),
+    onSuccess: (res) => {
+      void queryClient.invalidateQueries({ queryKey: ['train-stops', tripId] })
+      if (res.gps_verified) {
+        setGpsFeedback(null)
+      } else {
+        setGpsFeedback('No sembles a menys de 200 m del tren. Pots continuar reportant igualment.')
+      }
+    },
+    onError: () => {
+      setGpsFeedback("No s'ha pogut comprovar la ubicació.")
+    },
+  })
+
+  async function handleVerifyGps() {
+    setGpsFeedback(null)
+    const coords = await geo.locate()
+    if (!coords) return
+    gpsCheckinMutation.mutate(coords)
+  }
 
   const train = stopsQuery.data
   const reports = reportsQuery.data ?? []
@@ -76,11 +154,18 @@ export function TrenPage() {
         subtitle={`Tren ${tripId}`}
       />
 
-      {stopsQuery.isLoading && <p className="subtitle">Carregant dades del tren…</p>}
+      {liveNotice && (
+        <p className="live-toast" role="status">
+          <Radio size={14} aria-hidden="true" />
+          {liveNotice}
+        </p>
+      )}
+
+      {stopsQuery.isLoading && <p className="subtitle">Carregant dades del tren...</p>}
 
       {stopsQuery.isError && (
         <p className="alert-error">
-          No s’ha trobat el tren «{tripId}». Prova amb <code>demo-R11-0805</code> després d’executar el seed.
+          No s'ha trobat el tren "{tripId}". Prova amb <code>demo-R11-0805</code> després d'executar el seed.
         </p>
       )}
 
@@ -91,7 +176,7 @@ export function TrenPage() {
               <span className="line-badge mono">{train.route}</span>
               <span className={`live-pill ${liveConnected ? '' : 'live-pill--off'}`}>
                 <Radio size={14} aria-hidden="true" />
-                {liveConnected ? 'En directe' : 'Reconnectant…'}
+                {liveConnected ? 'En directe' : 'Reconnectant...'}
               </span>
             </div>
 
@@ -115,18 +200,50 @@ export function TrenPage() {
               {hasFullReport && <span>Ocupació: Ple</span>}
               {train.live?.updated_at && (
                 <span>
-                  <Clock size={14} aria-hidden="true" /> Actualitzat {formatAgo(train.live.updated_at)}
+                  <Clock size={14} aria-hidden="true" /> Actualitzat {formatAgo(train.live.updated_at, nowMs)}
                 </span>
               )}
             </div>
           </section>
 
           <div className="live-actions">
-            <CheckinButton tripId={tripId} checkedIn={train.checked_in} />
+            <CheckinButton
+              tripId={tripId}
+              checkedIn={train.checked_in}
+              gpsVerified={train.gps_verified}
+            />
             <Link to="reportar" className="button button-primary">
               <TriangleAlert size={18} aria-hidden="true" /> Reportar
             </Link>
           </div>
+
+          {train.gps_verified ? (
+            <div className="gps-banner gps-banner--verified">
+              <span className="gps-banner__text">
+                <MapPin size={16} aria-hidden="true" />
+                <span>
+                  <strong>Viatger verificat</strong> · els teus reports pesen el doble
+                </span>
+              </span>
+            </div>
+          ) : (
+            <div className="gps-banner">
+              <span className="gps-banner__text">
+                <MapPin size={16} aria-hidden="true" />
+                <span>Ets dins el tren? Verifica-ho amb el GPS (a menys de 200 m).</span>
+              </span>
+              <button
+                type="button"
+                className="gps-btn"
+                disabled={geo.isLocating || gpsCheckinMutation.isPending}
+                onClick={() => void handleVerifyGps()}
+              >
+                {geo.isLocating || gpsCheckinMutation.isPending ? 'Comprovant...' : 'Verificar GPS'}
+              </button>
+            </div>
+          )}
+
+          {(geo.error || gpsFeedback) && <p className="subtitle">{geo.error ?? gpsFeedback}</p>}
         </>
       )}
 
@@ -150,8 +267,13 @@ export function TrenPage() {
                   <span className={`chip ${report.status === 'fiable' ? 'chip--trusted' : ''}`}>
                     {report.status === 'fiable' ? 'Fiable' : 'Per confirmar'}
                   </span>
+                  {report.gps_verified && (
+                    <span className="chip chip--gps">
+                      <MapPin size={12} aria-hidden="true" /> Verificat
+                    </span>
+                  )}
                 </div>
-                <span className="subtitle">{formatAgo(report.created_at)}</span>
+                <span className="subtitle">{formatAgo(report.created_at, nowMs)}</span>
               </div>
 
               {report.comment && <p className="report-card__comment">{report.comment}</p>}

@@ -661,20 +661,23 @@ export interface components {
              */
             photo: string;
         };
+        /** CheckinIn */
+        CheckinIn: {
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+        };
         /** CheckinOut */
         CheckinOut: {
             /** Trip Id */
             trip_id: string;
-            /**
-             * Riders
-             * @description Viatgers a bord (SCARD de trip:{trip_id}:riders)
-             */
+            /** Riders */
             riders: number;
-            /**
-             * Already
-             * @description True si ja havies fet check-in avui en aquest tren
-             */
+            /** Already */
             already: boolean;
+            /** Gps Verified */
+            gps_verified: boolean;
         };
         /** DayDelayOut */
         DayDelayOut: {
@@ -1112,10 +1115,7 @@ export interface components {
              */
             password: string;
         };
-        /**
-         * ReportIn
-         * @description El que envia l'app. Tot el que no sigui això es rebutja amb un 422 (RNF-10).
-         */
+        /** ReportIn */
         ReportIn: {
             /** Trip Id */
             trip_id: string;
@@ -1128,11 +1128,12 @@ export interface components {
             observed_delay_min?: number | null;
             /** Comment */
             comment?: string | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lon */
+            lon?: number | null;
         };
-        /**
-         * ReportOut
-         * @description Un report en directe, tal com és al Hash incident:{report_id}.
-         */
+        /** ReportOut */
         ReportOut: {
             /** Report Id */
             report_id: number;
@@ -1140,10 +1141,7 @@ export interface components {
             trip_id: string;
             /** User Id */
             user_id: number;
-            /**
-             * Alias
-             * @description users.username, mai dades personals (RNF-12)
-             */
+            /** Alias */
             alias: string;
             /**
              * Category
@@ -1165,15 +1163,9 @@ export interface components {
             confirmations: number;
             /** Denials */
             denials: number;
-            /**
-             * Created At
-             * @description ISO 8601 en UTC
-             */
+            /** Created At */
             created_at: string;
-            /**
-             * My Vote
-             * @description El meu vot en aquest report, si n'he fet
-             */
+            /** My Vote */
             my_vote?: (1 | -1) | null;
         };
         /** ReputationOut */
@@ -1326,15 +1318,9 @@ export interface components {
             stop_id: string;
             /** Name */
             name: string;
-            /**
-             * Scheduled
-             * @description Hora programada HH:MM
-             */
+            /** Scheduled */
             scheduled: string;
-            /**
-             * Expected
-             * @description Hora prevista HH:MM amb el retard en directe
-             */
+            /** Expected */
             expected?: string | null;
             /** Passed */
             passed: boolean;
@@ -1461,10 +1447,7 @@ export interface components {
              */
             departure: string | null;
         };
-        /**
-         * TrainLive
-         * @description Part de train:{trip_id} (bloc 1) que fa servir la pantalla 3.
-         */
+        /** TrainLive */
         TrainLive: {
             /** Status */
             status?: string | null;
@@ -1523,6 +1506,8 @@ export interface components {
             riders: number;
             /** Checked In */
             checked_in: boolean;
+            /** Gps Verified */
+            gps_verified: boolean;
             /** Stops */
             stops: components["schemas"]["StopOut"][];
         };
@@ -1660,7 +1645,6 @@ export interface components {
         VoteIn: {
             /**
              * Vote
-             * @description 1 = confirmo, -1 = desmenteixo
              * @enum {integer}
              */
             vote: 1 | -1;
@@ -2310,7 +2294,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["CheckinIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
