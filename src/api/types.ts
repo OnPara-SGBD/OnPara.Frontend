@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/trains/{trip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estat en directe d'un tren (RF-11) */
+        get: operations["get_train_trains__trip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/map/trains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trens que circulen ara, amb la posició (RF-30) */
+        get: operations["map_trains_map_trains_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/map/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recorreguts de les línies de Rodalies (RF-30) */
+        get: operations["map_lines_map_lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stations/near": {
         parameters: {
             query?: never;
@@ -948,6 +999,34 @@ export interface components {
              */
             password: string;
         };
+        /**
+         * MapLineOut
+         * @description Una línia de Rodalies per dibuixar-la al mapa (RF-30).
+         */
+        MapLineOut: {
+            /**
+             * Route
+             * @description R1, R11...
+             */
+            route: string;
+            /**
+             * Color
+             * @description Color oficial, amb #
+             */
+            color: string;
+            /** Text Color */
+            text_color: string;
+            /** Name */
+            name?: string | null;
+            /**
+             * Paths
+             * @description Recorreguts simplificats, punts [lat, lon]
+             */
+            paths: [
+                number,
+                number
+            ][][];
+        };
         /** ModerationReportOut */
         ModerationReportOut: {
             /** Id */
@@ -1458,6 +1537,41 @@ export interface components {
             /** Updated At */
             updated_at?: string | null;
         };
+        /**
+         * TrainOut
+         * @description L'estat en directe d'un tren, tal com és al Hash train:{trip_id}.
+         */
+        TrainOut: {
+            /** Trip Id */
+            trip_id: string;
+            /** Route */
+            route?: string | null;
+            /** Status */
+            status?: ("programat" | "en_curs" | "cancellat" | "finalitzat") | null;
+            /**
+             * Delay S
+             * @description Retard oficial en segons; negatiu si va avançat (RF-11)
+             */
+            delay_s?: number | null;
+            /** Next Stop Id */
+            next_stop_id?: string | null;
+            /** Next Stop Name */
+            next_stop_name?: string | null;
+            /** Lat */
+            lat?: number | null;
+            /** Lon */
+            lon?: number | null;
+            /**
+             * Updated At
+             * @description Quan va arribar la dada de Renfe (ISO 8601, UTC)
+             */
+            updated_at?: string | null;
+            /**
+             * Age S
+             * @description Fa quants segons de la dada (RF-15: "fa 20 s")
+             */
+            age_s?: number | null;
+        };
         /** TrainRankingOut */
         TrainRankingOut: {
             /**
@@ -1710,6 +1824,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HealthOut"];
+                };
+            };
+        };
+    };
+    get_train_trains__trip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainOut"];
+                };
+            };
+            /** @description Renfe no en diu res ara mateix (no circula o ja fa més de 2 h que ha acabat) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    map_trains_map_trains_get: {
+        parameters: {
+            query?: {
+                /** @description Només una línia: R1, R11... */
+                route?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    map_lines_map_lines_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapLineOut"][];
                 };
             };
         };

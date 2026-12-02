@@ -29,6 +29,11 @@
 
   --danger: #b00020;
 
+  /* Retard dels trens al mapa (bloc 1): sempre amb el número a sobre (RF-31) */
+  --delay-ok: #15803d;
+  --delay-mid: #b45309;
+  --delay-high: #b91c1c;
+
   /* Formes */
   --radius-card: 22px;
   --radius: 14px;

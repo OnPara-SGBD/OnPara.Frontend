@@ -1,0 +1,123 @@
+/* Bloc 1 · Pantalla 5 Mapa */
+
+.mapa-page {
+  min-height: 0;
+}
+
+.mapa-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mapa-header .subtitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mapa-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+
+.mapa-live--on {
+  background: var(--delay-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--delay-ok) 25%, transparent);
+}
+
+/* El tren: una etiqueta amb els minuts de retard, del color del retard */
+.train-pin-wrap {
+  background: none;
+  border: none;
+}
+
+.train-pin {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 10px;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 35%);
+  cursor: pointer;
+}
+
+.train-pin--ok {
+  background: var(--delay-ok);
+}
+
+.train-pin--mid {
+  background: var(--delay-mid);
+}
+
+.train-pin--high {
+  background: var(--delay-high);
+}
+
+.mapa-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.mapa-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mapa-legend .train-pin {
+  cursor: default;
+  box-shadow: none;
+}
+
+/* La finestra que surt en tocar un tren */
+.train-popup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 170px;
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+.train-popup__line {
+  align-self: flex-start;
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.train-popup__delay {
+  font-family: var(--font-mono);
+  font-size: 15px;
+}
+
+.train-popup__age {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.train-popup__link {
+  margin-top: 4px;
+  color: var(--accent);
+  font-weight: 600;
+}
