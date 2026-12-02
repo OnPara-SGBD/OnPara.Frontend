@@ -1,0 +1,440 @@
+/* Estructura comuna de l'app: menú lateral a l'ordinador i barra inferior al mòbil.
+   Per sota de 960 px és una app de mòbil; per sobre, una web amb menú a l'esquerra,
+   com Google Maps, Citymapper o la web de Renfe. */
+
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.shell__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* --- Menú lateral (només a l'ordinador) ------------------------------------------- */
+
+.sidenav {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  .shell {
+    flex-direction: row;
+  }
+
+  .shell .bottom-nav {
+    display: none;
+  }
+
+  .sidenav {
+    position: sticky;
+    top: 0;
+    flex: none;
+    width: var(--sidebar-w);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px 16px;
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+
+.sidenav__brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px;
+  font-size: 22px;
+  font-weight: 800;
+  font-stretch: 85%;
+  letter-spacing: -0.4px;
+}
+
+.sidenav__logo {
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.sidenav__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sidenav__label {
+  margin: 0 0 6px;
+  padding: 0 12px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted-on-dark);
+}
+
+.sidenav__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--muted-on-dark);
+  font-weight: 600;
+  font-size: 15px;
+  transition: background 0.15s, color 0.15s;
+}
+
+.sidenav__item:hover {
+  background: rgb(255 255 255 / 0.06);
+  color: #ffffff;
+}
+
+.sidenav__item.active {
+  background: rgb(255 255 255 / 0.1);
+  color: #ffffff;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.sidenav__spacer {
+  flex: 1;
+}
+
+.sidenav__user {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.sidenav__user:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.sidenav__user .avatar {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.sidenav__user-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.sidenav__user-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sidenav__user-meta {
+  font-size: 12px;
+  color: var(--muted-on-dark);
+}
+
+.sidenav__source {
+  margin: 0;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted-on-dark);
+}
+
+/* --- Barra inferior (mòbil) -------------------------------------------------------- */
+
+.bottom-nav {
+  z-index: 1000; /* per sobre del mapa (Leaflet fa servir fins a 1000) */
+  box-shadow: 0 -4px 16px rgb(22 24 29 / 0.06);
+}
+
+.bottom-nav__item {
+  position: relative;
+  padding-top: 4px;
+}
+
+.bottom-nav__item.active::before {
+  content: '';
+  position: absolute;
+  top: -10px;
+  width: 28px;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--accent);
+}
+
+/* --- Peces comunes de les pantalles ----------------------------------------------- */
+
+/* Capçalera d'una pantalla principal: títol, explicació d'una línia i accions */
+.screen-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.screen-head {
+  flex-wrap: wrap;
+}
+
+.screen-head > .button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* Al mòbil, el botó de la capçalera passa a sota i ocupa tota l'amplada (més fàcil de tocar) */
+@media (max-width: 600px) {
+  .screen-head > .button {
+    width: 100%;
+  }
+}
+
+.screen-head__text {
+  flex: 1 1 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.screen-head__eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.screen-head__lead {
+  margin: 0;
+  max-width: 60ch;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+@media (min-width: 960px) {
+  .screen-head .title {
+    font-size: 32px;
+  }
+
+  /* El xip del perfil ja és al menú lateral */
+  .screen-head .profile-chip {
+    display: none;
+  }
+}
+
+/* Títol d'un apartat amb una explicació a sota */
+.section-intro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.section-intro h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+.section-intro p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* Dues columnes a l'ordinador: la principal i una de context a la dreta */
+.two-cols {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.two-cols > * {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-width: 0;
+}
+
+@media (min-width: 1100px) {
+  .two-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    align-items: start;
+    gap: 28px;
+  }
+
+  .two-cols--even {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  /* Només per a columnes curtes: una de llarga, enganxada, no es podria acabar de llegir */
+  .two-cols__side--sticky {
+    position: sticky;
+    top: 24px;
+  }
+}
+
+/* Estat buit: què és aquest apartat i què hi pots fer */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 22px;
+  border: 1.5px dashed var(--border);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+}
+
+.empty-state__icon {
+  width: 40px;
+  height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.empty-state__title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.empty-state p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Etiqueta de línia de Rodalies, amb el seu color */
+.line-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+/* Etiqueta del retard: número sempre visible i color de reforç (RNF-14) */
+.delay-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.delay-chip--ok {
+  background: var(--delay-ok-soft);
+  color: var(--delay-ok);
+}
+
+.delay-chip--mid {
+  background: var(--delay-mid-soft);
+  color: var(--delay-mid);
+}
+
+.delay-chip--high {
+  background: var(--delay-high-soft);
+  color: var(--delay-high);
+}
+
+/* Quan ara no es pot pujar a un tren: en lloc dels botons, per què no i quan es podrà */
+.boarding-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid color-mix(in srgb, var(--delay-mid) 30%, transparent);
+  background: var(--delay-mid-soft);
+  color: var(--ink);
+}
+
+.boarding-notice > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--delay-mid);
+}
+
+.boarding-notice > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.boarding-notice span {
+  font-size: 13px;
+  color: var(--ink-2);
+}
+
+/* Avís de connexió (només surt si alguna cosa falla) */
+.connection-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--delay-high-soft);
+  color: var(--delay-high);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Esquelet mentre es carrega: la forma de la targeta, en lloc d'un "Carregant…" */
+.skeleton {
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: skeleton 1.2s ease-in-out infinite;
+}
+
+@keyframes skeleton {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: none;
+  }
+}
+
+/* Focus visible a tota l'app (teclat) */
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

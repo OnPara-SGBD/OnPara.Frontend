@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ChevronRight, Plus } from 'lucide-react'
+import { CalendarPlus, ChevronRight, History, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -48,10 +48,19 @@ function RecentRow({ search }: { search: RecentSearch }) {
 
 type View = 'avui' | 'propers' | 'anteriors'
 
-const EMPTY: Record<View, string> = {
-  avui: 'Avui no tens cap tren pendent.',
-  propers: 'No tens cap tren guardat per als propers dies.',
-  anteriors: 'Els trens dels últims 14 dies, amb el retard amb què van arribar, sortiran aquí.',
+const EMPTY: Record<View, { title: string; text: string }> = {
+  avui: {
+    title: 'Avui no tens cap viatge pendent',
+    text: 'Busca el tren que agafaràs i el veuràs aquí, amb el retard en directe.',
+  },
+  propers: {
+    title: 'Cap viatge per als propers dies',
+    text: 'Pots guardar un tren de demà o de qualsevol altre dia, o fer-lo habitual perquè s’afegeixi sol.',
+  },
+  anteriors: {
+    title: 'Encara no hi ha historial',
+    text: 'Els viatges dels últims 14 dies sortiran aquí, amb el retard amb què va arribar cada tren.',
+  },
 }
 
 /** Per ordenar per hora de sortida. departure_at ja té en compte els trens de després de mitjanit. */
@@ -95,8 +104,8 @@ export function CarteraPage() {
   const hasAlert = (list: Ticket[]) => list.some((t) => t.reports > 0 || t.live?.status === 'cancellat')
   const tabs: { key: View; label: string; count: number; alert?: boolean }[] = [
     { key: 'avui', label: 'Avui', count: todays.length, alert: hasAlert(todays) },
-    { key: 'propers', label: 'Propers', count: upcoming.length },
-    { key: 'anteriors', label: 'Anteriors', count: past.length },
+    { key: 'propers', label: 'Propers dies', count: upcoming.length },
+    { key: 'anteriors', label: 'Historial', count: past.length },
   ]
   const asked = params.get('vista') as View | null
   // Si no se n'ha triat cap: avui si n'hi ha; si no, els propers
@@ -118,11 +127,18 @@ export function CarteraPage() {
   )
 
   return (
-    <main className="page">
-      <header className="home-header">
-        <h1 className="title">Cartera</h1>
+    <main className="page page--wide">
+      {/* Abans "Cartera": semblava per guardar bitllets de transport. Són els trens que l'usuari segueix (RF-06) */}
+      <header className="screen-head">
+        <div className="screen-head__text">
+          <h1 className="title">Els meus viatges</h1>
+          <p className="screen-head__lead">
+            Els trens que vols seguir: aquí en veus el retard en directe i t’avisem abans de sortir. No són bitllets
+            de transport, només un recordatori.
+          </p>
+        </div>
         <Link to="/afegir" className="button button-primary">
-          <Plus size={18} aria-hidden="true" /> Afegir
+          <Search size={18} aria-hidden="true" /> Buscar un tren
         </Link>
       </header>
 
@@ -131,16 +147,16 @@ export function CarteraPage() {
       {!isLoggedIn && (
         <section className="card">
           <p className="subtitle">
-            <Link to="/login">Entra</Link> per guardar els teus trens a la cartera.
+            <Link to="/login">Entra</Link> per guardar els trens que agafes.
           </p>
         </section>
       )}
-      {tickets.isError && <p className="form-error">No s’ha pogut carregar la cartera.</p>}
+      {tickets.isError && <p className="form-error">No s’han pogut carregar els teus viatges. Es tornarà a provar sol.</p>}
 
       {isLoggedIn && (
-        <>
-          {/* Els bitllets: avui, els propers dies o els anteriors, un a la vegada */}
-          <section className="stack" aria-label="Els teus bitllets">
+        <div className="two-cols">
+          {/* Els viatges guardats: avui, els propers dies o l'historial, un a la vegada */}
+          <section className="stack" aria-label="Els teus viatges">
             <div className="wallet-switch" role="tablist" aria-label="Quins bitllets">
               {tabs.map((tab) => (
                 <button
@@ -160,13 +176,17 @@ export function CarteraPage() {
             </div>
 
             <div id="wallet-panel" role="tabpanel" aria-labelledby={`tab-${view}`}>
-              {tickets.isPending && <p className="subtitle wallet-note">Carregant…</p>}
+              {tickets.isPending && <div className="skeleton" style={{ height: 180 }} aria-label="Carregant" />}
               {tickets.isSuccess && shown.length === 0 && (
-                <div className="card wallet-empty">
-                  <p className="subtitle">{EMPTY[view]}</p>
+                <div className="empty-state">
+                  <span className="empty-state__icon" aria-hidden="true">
+                    {view === 'anteriors' ? <History size={20} /> : <CalendarPlus size={20} />}
+                  </span>
+                  <p className="empty-state__title">{EMPTY[view].title}</p>
+                  <p>{EMPTY[view].text}</p>
                   {view !== 'anteriors' && (
                     <Link to="/afegir" className="button">
-                      <Plus size={18} aria-hidden="true" /> Afegir un trajecte
+                      <Plus size={18} aria-hidden="true" /> Buscar un tren
                     </Link>
                   )}
                 </div>
@@ -177,19 +197,23 @@ export function CarteraPage() {
             </div>
           </section>
 
-          {/* Els habituals i els consultats, sempre a la vista a sota */}
-          <section className="stack" aria-label="Habituals">
+          {/* Els habituals i les cerques, a la columna de la dreta a l'ordinador i a sota al mòbil */}
+          <div className="two-cols__side">
+          <section className="stack" aria-label="Trajectes habituals">
             <div className="section-head">
-              <h2 className="section-label">Habituals</h2>
-              {/* Un habitual es fa des d'Afegir bitllet: es tria el tren i "Repetir-lo cada setmana" */}
+              <div className="section-intro">
+                <h2>Trajectes habituals</h2>
+                <p>Els que fas cada setmana: el dia que toca, el tren s’afegeix sol i t’avisem abans de sortir.</p>
+              </div>
+              {/* Un habitual es fa des de Buscar un tren: es tria el tren i "Repetir-lo cada setmana" */}
               <Link to="/afegir" className="section-head__action">
-                <Plus size={14} aria-hidden="true" /> Nou habitual
+                <Plus size={14} aria-hidden="true" /> Nou
               </Link>
             </div>
             {!habituals.data || habituals.data.length === 0 ? (
               <p className="subtitle wallet-note">
-                Encara no en tens cap. A <Link to="/afegir">Afegir bitllet</Link>, tria un tren i prem «Repetir-lo
-                cada setmana»: aniran sols a la cartera.
+                Encara no en tens cap. A <Link to="/afegir">Buscar un tren</Link>, tria’n un i prem «Repetir-lo cada
+                setmana».
               </p>
             ) : (
               <ul className="ticket-list">
@@ -207,10 +231,13 @@ export function CarteraPage() {
             )}
           </section>
 
-          <section className="stack" aria-label="Consultats sense guardar">
-            <h2 className="section-label">Consultats sense guardar</h2>
+          <section className="stack" aria-label="Cerques recents">
+            <div className="section-intro">
+              <h2>Cerques recents</h2>
+              <p>Trajectes que has buscat sense guardar, amb el proper tren. Toca’n un per tornar-lo a buscar.</p>
+            </div>
             {!recent.data || recent.data.length === 0 ? (
-              <p className="subtitle wallet-note">Aquí surten els trajectes que busques sense guardar-los.</p>
+              <p className="subtitle wallet-note">Encara no has buscat cap trajecte.</p>
             ) : (
               <ul className="ticket-list">
                 {recent.data.map((s) => (
@@ -219,11 +246,12 @@ export function CarteraPage() {
               </ul>
             )}
           </section>
-        </>
+          </div>
+        </div>
       )}
       <ConfirmDialog
         open={toDelete !== null}
-        title="Vols treure aquest trajecte de la cartera?"
+        title="Vols treure aquest viatge?"
         confirmText="Treure"
         busy={remove.isPending}
         error={remove.isError ? 'No s’ha pogut treure el trajecte. Torna-ho a provar.' : null}
@@ -249,7 +277,7 @@ export function CarteraPage() {
         {habitualToDelete && (
           <p className="subtitle">
             El de les {habitualToDelete.departure}, {habitualToDelete.origin.name} → {habitualToDelete.destination.name}.
-            Els bitllets que ja t’havia posat a la cartera s’hi queden.
+            Els viatges que ja s’havien afegit es queden.
           </p>
         )}
       </ConfirmDialog>

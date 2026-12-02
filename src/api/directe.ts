@@ -33,6 +33,8 @@ export function trainFromLive(raw: Record<string, string>): TrainState | null {
   return {
     trip_id: raw.trip_id,
     route: raw.route || null,
+    headsign: null, // no és a Redis: es manté la que ja es tenia (vegeu useMapLive)
+    route_color: null,
     status: status ?? null,
     delay_s: num(raw.delay_s),
     next_stop_id: raw.next_stop_id || null,
@@ -53,6 +55,44 @@ export function delayBadge(delaySec: number | null | undefined): { text: string;
   const text = minutes > 0 ? `+${minutes}` : minutes < 0 ? `−${Math.abs(minutes)}` : '0'
   const tone: DelayTone = minutes >= 10 ? 'high' : minutes >= 3 ? 'mid' : 'ok'
   return { text, tone, minutes }
+}
+
+/**
+ * Color del text que es llegeix bé sobre el color d'una línia: negre sobre els clars (R1 blau cel,
+ * R2N groc) i blanc sobre els foscos. Fórmula de luminància relativa del W3C (WCAG 2).
+ */
+export function textOn(hex: string | null | undefined): string {
+  const match = /^#?([0-9a-f]{6})$/i.exec(hex ?? '')
+  if (!match) return '#ffffff'
+  const channel = (i: number) => {
+    const c = parseInt(match[1].slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }
+  const luminance = 0.2126 * channel(0) + 0.7152 * channel(2) + 0.0722 * channel(4)
+  return luminance > 0.4 ? '#16181d' : '#ffffff'
+}
+
+/** To de la puntualitat d'un conjunt de trens: 80 % o més és bo, del 60 % al 79 %, regular. */
+export function punctualityTone(percent: number): DelayTone {
+  return percent >= 80 ? 'ok' : percent >= 60 ? 'mid' : 'high'
+}
+
+export type LineSummary ={ route: string; color: string; trains: number; late: number; worst: number }
+
+/** Resum per línia: quants trens hi circulen, quants porten 3 min o més i el retard més gran. */
+export function lineSummaries(trains: TrainState[]): LineSummary[] {
+  const byRoute = new Map<string, LineSummary>()
+  for (const train of trains) {
+    if (!train.route) continue
+    const line = byRoute.get(train.route) ?? { route: train.route, color: train.route_color ?? '#16181d', trains: 0, late: 0, worst: 0 }
+    const minutes = delayBadge(train.delay_s).minutes ?? 0
+    line.trains += 1
+    if (minutes >= 3) line.late += 1
+    line.worst = Math.max(line.worst, minutes)
+    byRoute.set(train.route, line)
+  }
+  // Les que van pitjor primer
+  return [...byRoute.values()].sort((a, b) => b.late - a.late || b.worst - a.worst || a.route.localeCompare(b.route))
 }
 
 /** "fa 20 s", "fa 3 min" (RF-15) a partir de l'hora de la dada de Renfe. */

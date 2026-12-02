@@ -30,21 +30,34 @@ button {
   cursor: pointer;
 }
 
-/* L'app es dissenya per a mòbil (RNF-14): a l'ordinador es veu centrada */
+/* L'app es dissenya primer per a mòbil (RNF-14) i s'eixampla a l'ordinador (vegeu layout.css) */
 .app {
-  max-width: 480px;
   min-height: 100dvh;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
 }
 
 .page {
   flex: 1;
+  width: 100%;
+  max-width: var(--page-w);
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 18px;
   padding: 28px 20px 24px;
+}
+
+/* Pantalles amb dues columnes a l'ordinador (inici, viatges, perfil, tren) */
+.page--wide {
+  max-width: var(--page-wide-w);
+}
+
+@media (min-width: 960px) {
+  .page {
+    padding: 40px 40px 48px;
+    gap: 22px;
+  }
 }
 
 .mono {
@@ -70,6 +83,7 @@ button {
   border: 1px solid var(--border);
   border-radius: var(--radius);
   padding: 16px;
+  box-shadow: var(--shadow-sm);
 }
 
 .card-dark {

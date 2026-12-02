@@ -1,0 +1,265 @@
+/* Pantalla 1 · Inici: el proper viatge, la benvinguda, l'estat de Rodalies i les dreceres */
+
+/* --- Ara a Rodalies ---------------------------------------------------------------- */
+
+.network {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+}
+
+.network__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.network__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  font-stretch: 90%;
+}
+
+.network__live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--delay-ok);
+}
+
+.network__stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+.network__stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.network__stats dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.network__stats dd {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.network__tone--ok {
+  color: var(--delay-ok);
+}
+
+.network__tone--mid {
+  color: var(--delay-mid);
+}
+
+.network__tone--high {
+  color: var(--delay-high);
+}
+
+.network__bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--delay-high-soft);
+  overflow: hidden;
+}
+
+.network__bar span {
+  display: block;
+  height: 100%;
+  background: var(--delay-ok);
+}
+
+.network__label {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.network__lines ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+}
+
+.network__line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 0 4px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+
+.network__line:hover {
+  background: var(--bg);
+}
+
+.network__line-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.network__line svg {
+  color: var(--muted);
+}
+
+.network__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* --- El proper viatge (quan avui no en tens cap) ----------------------------------- */
+
+.next-trip {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+}
+
+.next-trip__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.next-trip__icon {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.next-trip__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  font-stretch: 90%;
+}
+
+.next-trip__hint {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* --- Benvinguda (sense cap viatge) ------------------------------------------------- */
+
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 22px;
+  background: linear-gradient(160deg, var(--surface) 0%, var(--accent-soft) 160%);
+}
+
+.welcome__title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 800;
+  font-stretch: 90%;
+  line-height: 1.2;
+}
+
+.welcome__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.welcome__steps li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.welcome__steps li > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.welcome__num {
+  width: 36px;
+  height: 36px;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--ink);
+  color: var(--bg);
+}
+
+/* --- Dreceres ----------------------------------------------------------------------- */
+
+.quick-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.quick-action {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow 0.15s, transform 0.15s;
+}
+
+.quick-action:hover {
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.quick-action > svg {
+  flex: none;
+  color: var(--accent);
+}
+
+.quick-action > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.quick-action > span > span {
+  font-size: 13px;
+  color: var(--muted);
+}

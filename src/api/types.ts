@@ -704,6 +704,24 @@ export interface components {
             /** Created At */
             created_at: string;
         };
+        /**
+         * BoardingOut
+         * @description Si ara es pot dir "He pujat" i reportar en aquest tren, i si no, per què.
+         */
+        BoardingOut: {
+            /** Allowed */
+            allowed: boolean;
+            /**
+             * Reason
+             * @description Per què no, en una frase per a l'usuari
+             */
+            reason?: string | null;
+            /**
+             * Opens At
+             * @description HH:MM a partir de quan es podrà, si encara és d'hora
+             */
+            opens_at?: string | null;
+        };
         /** Body_scan_ticket_tickets_scan_post */
         Body_scan_ticket_tickets_scan_post: {
             /**
@@ -1546,6 +1564,16 @@ export interface components {
             trip_id: string;
             /** Route */
             route?: string | null;
+            /**
+             * Headsign
+             * @description Destinació del tren (trips.headsign de l'horari)
+             */
+            headsign?: string | null;
+            /**
+             * Route Color
+             * @description Color oficial de la línia, amb #
+             */
+            route_color?: string | null;
             /** Status */
             status?: ("programat" | "en_curs" | "cancellat" | "finalitzat") | null;
             /**
@@ -1622,6 +1650,7 @@ export interface components {
             checked_in: boolean;
             /** Gps Verified */
             gps_verified: boolean;
+            boarding: components["schemas"]["BoardingOut"];
             /** Stops */
             stops: components["schemas"]["StopOut"][];
         };

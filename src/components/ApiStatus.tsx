@@ -1,32 +1,27 @@
 import { useQuery } from '@tanstack/react-query'
+import { WifiOff } from 'lucide-react'
 
 import { api } from '../api/client'
 
-/** Mostra si l'app veu el backend. Serveix per comprovar que tot està connectat. */
+/**
+ * Avís de connexió. Abans sempre deia "API ok · Redis ok · PostgreSQL ok": útil per
+ * desenvolupar, però a l'usuari no li diu res. Ara només surt quan alguna cosa falla,
+ * i en llenguatge de l'usuari (l'estat tècnic és a http://localhost:8000/health).
+ */
 export function ApiStatus() {
-  const { data, isPending, isError } = useQuery({
+  const { data, isError } = useQuery({
     queryKey: ['health'],
     queryFn: api.health,
-    refetchInterval: 10_000,
+    refetchInterval: 15_000,
     retry: false,
   })
 
-  if (isPending) {
-    return <p className="api-status">Connectant amb el backend…</p>
-  }
-  if (isError) {
-    return (
-      <p className="api-status api-status--error">
-        No es pot connectar amb el backend. Està engegat amb <span className="mono">docker compose up</span>?
-      </p>
-    )
-  }
-
-  const allOk = data.redis === 'ok' && data.postgres === 'ok'
+  const down = isError || (data && (data.redis !== 'ok' || data.postgres !== 'ok'))
+  if (!down) return null
   return (
-    <p className={`api-status ${allOk ? 'api-status--ok' : 'api-status--error'}`}>
-      <span className="api-status__dot" aria-hidden="true" />
-      API {data.api} · Redis {data.redis} · PostgreSQL {data.postgres}
+    <p className="connection-banner" role="alert">
+      <WifiOff size={18} aria-hidden="true" />
+      No hi ha connexió amb el servidor. Les dades que veus poden no estar al dia.
     </p>
   )
 }

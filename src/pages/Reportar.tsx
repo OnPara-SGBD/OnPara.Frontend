@@ -1,16 +1,39 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MapPin, Send } from 'lucide-react'
+import {
+  Ban,
+  CircleCheck,
+  CirclePause,
+  Clock,
+  MapPin,
+  Send,
+  Thermometer,
+  TriangleAlert,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
 import type { FormEvent } from 'react'
 import { useState } from 'react'
-import { useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams } from 'react-router'
 
 import { ApiError } from '../api/client'
 import { CATEGORIES, CATEGORY_LABELS, checkinTrip, createReport, getTrainStops } from '../api/reports'
 import type { Category } from '../api/reports'
+import { BoardingNotice } from '../components/BoardingNotice'
 import { PageHeader } from '../components/PageHeader'
 import { useExpiredSession } from '../hooks/useExpiredSession'
 import { useGeolocation } from '../hooks/useGeolocation'
 import '../styles/reports.css'
+
+// Una icona per categoria: dins d'un tren ple, es troba abans pel dibuix que llegint (RNF-13)
+const CATEGORY_ICONS: Record<Category, LucideIcon> = {
+  puntual: CircleCheck,
+  retard: Clock,
+  ple: Users,
+  aturat: CirclePause,
+  sense_clima: Thermometer,
+  incidencia: TriangleAlert,
+  cancellat: Ban,
+}
 
 // Pantalla 4 - Reportar
 export function ReportarPage() {
@@ -43,8 +66,8 @@ export function ReportarPage() {
         setGpsFeedback('No sembles a menys de 200 m del tren. Pots enviar el report igualment.')
       }
     },
-    onError: () => {
-      setGpsFeedback("No s'ha pogut comprovar la ubicació.")
+    onError: (err) => {
+      setGpsFeedback(err instanceof ApiError && err.status === 409 ? err.message : "No s'ha pogut comprovar la ubicació.")
     },
   })
 
@@ -67,6 +90,9 @@ export function ReportarPage() {
     onError: (err) => {
       if (err instanceof ApiError && err.status === 429) {
         setErrorMessage('Has arribat al límit de reports (màxim 5 cada 10 minuts). Espera uns minuts.')
+      } else if (err instanceof ApiError && err.status === 409) {
+        // El tren ja no circula (o no circulava): el backend diu per què
+        setErrorMessage(err.message)
       } else if (err instanceof ApiError && err.status === 422) {
         setErrorMessage('Revisa el retard (0-600 min) o el comentari (màxim 140 caràcters).')
       } else {
@@ -99,6 +125,20 @@ export function ReportarPage() {
   }
 
   const verified = Boolean(stopsQuery.data?.gps_verified || gpsMutation.data?.gps_verified)
+
+  // Si s'hi arriba amb l'adreça d'un tren que ara no circula: s'explica, en lloc del formulari
+  const boarding = stopsQuery.data?.boarding
+  if (boarding && !boarding.allowed) {
+    return (
+      <main className="page">
+        <PageHeader title="Què està passant?" subtitle={`Tren ${tripId}`} />
+        <BoardingNotice boarding={boarding} />
+        <Link to={`/tren/${encodeURIComponent(tripId)}`} className="button">
+          Tornar al tren
+        </Link>
+      </main>
+    )
+  }
 
   return (
     <main className="page">
@@ -154,6 +194,10 @@ export function ReportarPage() {
                   setErrorMessage(null)
                 }}
               >
+                {(() => {
+                  const Icon = CATEGORY_ICONS[item.value]
+                  return <Icon size={22} aria-hidden="true" />
+                })()}
                 {item.label}
               </button>
             )

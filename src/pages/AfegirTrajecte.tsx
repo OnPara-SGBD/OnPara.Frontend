@@ -194,14 +194,15 @@ export function AfegirTrajectePage() {
 
   const saveError =
     save.error instanceof ApiError && save.error.status === 409
-      ? 'Aquest tren ja és a la teva cartera.'
+      ? 'Aquest tren ja és als teus viatges.'
       : save.error
         ? 'No s’ha pogut guardar. Torna-ho a provar.'
         : null
 
   return (
     <main className="page">
-      <PageHeader title="Afegir bitllet" />
+      {/* Abans "Afegir bitllet": aquí es busca un tren i es guarda per seguir-lo, no es compra cap bitllet */}
+      <PageHeader title="Buscar un tren" subtitle="Tria d’on surts i on vas, i guarda el tren per seguir-lo en directe." />
 
       <ScanTicket
         onScan={(scan) =>
@@ -325,7 +326,7 @@ export function AfegirTrajectePage() {
             disabled={save.isPending}
             onClick={() => save.mutate(selected)}
           >
-            <Plus size={20} aria-hidden="true" /> {save.isPending ? 'Guardant…' : 'Afegir a la cartera'}
+            <Plus size={20} aria-hidden="true" /> {save.isPending ? 'Guardant…' : 'Guardar als meus viatges'}
           </button>
           {/* RF-07: que vagi sol a la cartera cada setmana */}
           <HabitualForm

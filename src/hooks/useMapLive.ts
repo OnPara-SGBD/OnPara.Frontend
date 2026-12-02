@@ -37,11 +37,13 @@ export function useMapLive(): boolean {
         if (!train) return
         const updated = train
         queryClient.setQueryData<TrainState[]>(MAP_TRAINS_KEY, (old) => {
+          const previous = old?.find((t) => t.trip_id === updated.trip_id)
           const others = (old ?? []).filter((t) => t.trip_id !== updated.trip_id)
           // Un tren cancel·lat o que ja ha acabat surt del mapa, com a trains:geo
           if (updated.status === 'cancellat' || updated.status === 'finalitzat') return others
           if (updated.lat == null || updated.lon == null) return old ?? []
-          return [...others, updated]
+          // La destinació i el color són de l'horari, no del directe: es conserven els que ja hi havia
+          return [...others, { ...updated, headsign: previous?.headsign ?? null, route_color: previous?.route_color ?? null }]
         })
       }
       socket.onclose = () => {

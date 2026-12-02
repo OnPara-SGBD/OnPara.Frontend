@@ -39,7 +39,7 @@ export function LaterToday({ tickets }: { tickets: Ticket[] }) {
           )
         })}
       </ul>
-      <Link to="/cartera?vista=avui" className="later-today__all" aria-label="Veure'ls a la cartera">
+      <Link to="/cartera?vista=avui" className="later-today__all" aria-label="Veure'ls a Els meus viatges">
         <ChevronRight size={18} aria-hidden="true" />
       </Link>
     </nav>

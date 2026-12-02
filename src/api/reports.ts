@@ -10,6 +10,8 @@ export type ReportOut = components['schemas']['ReportOut']
 export type VoteIn = components['schemas']['VoteIn']
 export type VoteOut = components['schemas']['VoteOut']
 export type TrainStopsOut = components['schemas']['TrainStopsOut']
+/** Si ara es pot dir "He pujat" i reportar en aquest tren (el backend ho comprova igualment) */
+export type Boarding = components['schemas']['BoardingOut']
 export type StopOut = components['schemas']['StopOut']
 export type Category = ReportIn['category']
 

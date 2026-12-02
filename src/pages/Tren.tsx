@@ -12,6 +12,7 @@ import {
   voteReport,
 } from '../api/reports'
 import type { Category } from '../api/reports'
+import { BoardingNotice } from '../components/BoardingNotice'
 import { CheckinButton } from '../components/CheckinButton'
 import { DelayForecast } from '../components/DelayForecast'
 import { PageHeader } from '../components/PageHeader'
@@ -135,8 +136,9 @@ export function TrenPage() {
         setGpsFeedback('No sembles a menys de 200 m del tren. Pots continuar reportant igualment.')
       }
     },
-    onError: () => {
-      setGpsFeedback("No s'ha pogut comprovar la ubicació.")
+    onError: (err) => {
+      // 409: el tren ha deixat de circular mentre la pantalla era oberta
+      setGpsFeedback(err instanceof ApiError && err.status === 409 ? err.message : "No s'ha pogut comprovar la ubicació.")
     },
   })
 
@@ -153,7 +155,7 @@ export function TrenPage() {
   const hasFullReport = reports.some((r) => r.category === 'ple')
 
   return (
-    <main className="page">
+    <main className="page page--wide">
       <PageHeader
         title={train ? `${train.route} · ${train.headsign ?? tripId}` : 'Tren en directe'}
         subtitle={`Tren ${tripId}`}
@@ -174,15 +176,23 @@ export function TrenPage() {
         </p>
       )}
 
+      {/* A l'ordinador: l'estat, les accions i els reports a l'esquerra; les parades i l'històric a la dreta */}
+      <div className="two-cols">
+      <div>
       {train && (
         <>
           <section className="card-dark" aria-label="Estat en directe">
             <div className="live-hero__top">
               <span className="line-badge mono">{train.route}</span>
-              <span className={`live-pill ${liveConnected ? '' : 'live-pill--off'}`}>
-                <Radio size={14} aria-hidden="true" />
-                {liveConnected ? 'En directe' : 'Reconnectant...'}
-              </span>
+              {/* "En directe" només si el tren circula: si no, semblaria que es mou quan ja ha arribat */}
+              {train.boarding.allowed ? (
+                <span className={`live-pill ${liveConnected ? '' : 'live-pill--off'}`}>
+                  <Radio size={14} aria-hidden="true" />
+                  {liveConnected ? 'En directe' : 'Reconnectant...'}
+                </span>
+              ) : (
+                <span className="live-pill live-pill--off">No circula ara</span>
+              )}
             </div>
 
             <p
@@ -211,11 +221,17 @@ export function TrenPage() {
             </div>
           </section>
 
+          {/* Només mentre el tren circula: si no, s'explica per què (el backend també ho comprova) */}
+          {!train.boarding.allowed ? (
+            <BoardingNotice boarding={train.boarding} />
+          ) : (
+          <>
           <div className="live-actions">
             <CheckinButton
               tripId={tripId}
               checkedIn={train.checked_in}
               gpsVerified={train.gps_verified}
+              boarding={train.boarding}
             />
             <Link to="reportar" className="button button-primary">
               <TriangleAlert size={18} aria-hidden="true" /> Reportar
@@ -249,6 +265,8 @@ export function TrenPage() {
           )}
 
           {(geo.error || gpsFeedback) && <p className="subtitle">{geo.error ?? gpsFeedback}</p>}
+          </>
+          )}
         </>
       )}
 
@@ -316,7 +334,9 @@ export function TrenPage() {
           })
         )}
       </section>
+      </div>
 
+      <div className="two-cols__side">
       {train && (
         <section className="card" aria-label="Parades del tren">
           <h2 className="section-heading" style={{ marginBottom: 12 }}>
@@ -348,6 +368,8 @@ export function TrenPage() {
 
       {tripId && <DelayForecast tripId={tripId} />}
       {tripId && <PunctualityChart tripId={tripId} />}
+      </div>
+      </div>
     </main>
   )
 }

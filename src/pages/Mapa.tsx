@@ -3,65 +3,98 @@ import '../styles/mapa.css'
 
 import { useQuery } from '@tanstack/react-query'
 import L from 'leaflet'
-import { useEffect, useMemo, useState } from 'react'
-import { MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet'
-import { Link } from 'react-router'
+import { ArrowRight, Radio, X } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { Link, useSearchParams } from 'react-router'
 
-import { ageLabel, delayBadge, getMapLines, getMapTrains, type DelayTone, type MapLine, type TrainState } from '../api/directe'
+import {
+  ageLabel,
+  delayBadge,
+  getMapLines,
+  getMapTrains,
+  lineSummaries,
+  textOn,
+  type DelayTone,
+  type MapLine,
+  type TrainState,
+} from '../api/directe'
 import { MAP_TRAINS_KEY, useMapLive } from '../hooks/useMapLive'
 
 const CATALUNYA: [number, number] = [41.7, 1.9]
+const LIST_LIMIT = 60
 
-// Una icona per a cada combinació de minuts i color: Leaflet no les ha de tornar a crear
+// --- L'etiqueta de cada tren al mapa -----------------------------------------------------
+// [R4 | +12]: a l'esquerra la línia amb el seu color (de quina línia és el tren) i a la
+// dreta els minuts de retard amb el color del retard (RF-31: el número sempre, no només el color).
+// Amb el mapa de lluny (tot Catalunya) hi ha massa trens junts a Barcelona perquè les etiquetes
+// es llegeixin: cada tren és un punt del color del retard amb la vora del color de la línia.
+// En apropar-s'hi (zoom 10 o més), surt l'etiqueta sencera.
+const DETAIL_ZOOM = 10
 const icons = new Map<string, L.DivIcon>()
-function trainIcon(text: string, tone: DelayTone): L.DivIcon {
-  const key = `${text}|${tone}`
+function trainIcon(route: string, color: string, delay: string, tone: DelayTone, selected: boolean, detailed: boolean): L.DivIcon {
+  const key = [route, color, delay, tone, selected, detailed].join('|')
   let icon = icons.get(key)
   if (!icon) {
-    icon = L.divIcon({
-      className: 'train-pin-wrap',
-      html: `<span class="train-pin train-pin--${tone}">${text}</span>`,
-      iconSize: [36, 22],
-      iconAnchor: [18, 11],
-      popupAnchor: [0, -12],
-    })
+    icon = detailed || selected
+      ? L.divIcon({
+          className: 'train-pin-wrap',
+          html:
+            `<span class="train-pin${selected ? ' train-pin--selected' : ''}">` +
+            `<b style="background:${color};color:${textOn(color)}">${route}</b>` +
+            `<i class="train-pin__delay train-pin__delay--${tone}">${delay}</i></span>`,
+          iconSize: [64, 22],
+          iconAnchor: [32, 11],
+          popupAnchor: [0, -12],
+        })
+      : L.divIcon({
+          className: 'train-pin-wrap',
+          html: `<span class="train-dot train-pin__delay--${tone}" style="border-color:${color}"></span>`,
+          iconSize: [16, 16],
+          iconAnchor: [8, 8],
+          popupAnchor: [0, -8],
+        })
     icons.set(key, icon)
   }
   return icon
 }
 
-function TrainMarker({ train, line, now }: { train: TrainState; line?: MapLine; now: number }) {
-  const badge = delayBadge(train.delay_s)
-  if (train.lat == null || train.lon == null) return null // null o undefined: sense posició
-  return (
-    <Marker
-      position={[train.lat, train.lon]}
-      icon={trainIcon(badge.text, badge.tone)}
-      title={`${train.route ?? ''} · ${badge.minutes === null ? 'sense dada de retard' : `${badge.text} min`}`}
-    >
-      <Popup>
-        <div className="train-popup">
-          <span className="train-popup__line" style={{ background: line?.color, color: line?.text_color }}>
-            {train.route}
-          </span>
-          <strong className="train-popup__delay">
-            {badge.minutes === null ? 'Sense dada de retard' : badge.minutes > 0 ? `+${badge.minutes} min de retard` : badge.minutes < 0 ? `${badge.text} min (avançat)` : 'Puntual'}
-          </strong>
-          {train.next_stop_name && <span>Propera parada: {train.next_stop_name}</span>}
-          {train.updated_at && <span className="train-popup__age">Actualitzat {ageLabel(train.updated_at, now)}</span>}
-          <Link to={`/tren/${encodeURIComponent(train.trip_id)}`} className="train-popup__link">
-            Veure el tren
-          </Link>
-        </div>
-      </Popup>
-    </Marker>
-  )
+/** Avisa quan canvia el zoom, per passar de punts a etiquetes. */
+function ZoomWatcher({ onZoom }: { onZoom: (zoom: number) => void }) {
+  const map = useMapEvents({ zoomend: () => onZoom(map.getZoom()) })
+  return null
 }
 
-// Pantalla 5 · Mapa en directe (Bloc 1 · RF-30, RF-31)
+function delaySentence(minutes: number | null): string {
+  if (minutes === null) return 'Sense dada de retard'
+  if (minutes > 0) return `+${minutes} min de retard`
+  if (minutes < 0) return `${Math.abs(minutes)} min avançat`
+  return 'Puntual'
+}
+
+/** Mou el mapa: a la línia triada (o a totes, si no n'hi ha cap) i al tren triat de la llista. */
+function MapFocus({ line, all, target }: { line?: MapLine; all: MapLine[]; target: TrainState | null }) {
+  const map = useMap()
+  useEffect(() => {
+    const points = (line ? [line] : all).flatMap((l) => l.paths.flat())
+    if (points.length) map.fitBounds(L.latLngBounds(points), { padding: [24, 24] })
+  }, [line, all, map])
+  useEffect(() => {
+    if (target?.lat != null && target.lon != null) map.flyTo([target.lat, target.lon], Math.max(map.getZoom(), 12), { duration: 0.6 })
+  }, [target, map])
+  return null
+}
+
+// Pantalla 5 · Mapa en directe (Bloc 1 · RF-30, RF-31, RF-33)
 export function MapaPage() {
   const connected = useMapLive()
+  const [params, setParams] = useSearchParams()
+  const route = params.get('linia')
+  const [onlyLate, setOnlyLate] = useState(false)
+  const [focused, setFocused] = useState<TrainState | null>(null)
   const [now, setNow] = useState(() => Date.now())
+  const [zoom, setZoom] = useState(8)
+  const markers = useRef(new Map<string, L.Marker>())
 
   // "fa 20 s" es va actualitzant sol
   useEffect(() => {
@@ -73,52 +106,229 @@ export function MapaPage() {
   // El WebSocket manté la llista al dia; per si de cas, es torna a demanar sencera cada minut
   const trainsQuery = useQuery({ queryKey: MAP_TRAINS_KEY, queryFn: getMapTrains, refetchInterval: 60_000 })
 
-  const linesByRoute = useMemo(
-    () => new Map((linesQuery.data ?? []).map((line) => [line.route, line])),
-    [linesQuery.data],
+  const lines = useMemo(() => linesQuery.data ?? [], [linesQuery.data])
+  const lineByRoute = useMemo(() => new Map(lines.map((l) => [l.route, l])), [lines])
+  const allTrains = useMemo(() => trainsQuery.data ?? [], [trainsQuery.data])
+  const summaries = useMemo(() => lineSummaries(allTrains), [allTrains])
+  const summary = summaries.find((s) => s.route === route)
+
+  const shown = allTrains
+    .filter((t) => !route || t.route === route)
+    .filter((t) => !onlyLate || (delayBadge(t.delay_s).minutes ?? 0) >= 3)
+  const list = [...shown].sort((a, b) => (b.delay_s ?? 0) - (a.delay_s ?? 0))
+
+  const colorOf = (t: TrainState) => t.route_color ?? lineByRoute.get(t.route ?? '')?.color ?? '#16181d'
+  const chooseLine = (next: string | null) => {
+    setFocused(null)
+    setParams(next ? { linia: next } : {}, { replace: true })
+  }
+  const focusTrain = (train: TrainState) => {
+    setFocused(train)
+    window.setTimeout(() => markers.current.get(train.trip_id)?.openPopup(), 650) // quan acaba el vol
+  }
+
+  // Línies ordenades com al rètol de Renfe: R1, R2, R2N, R2S, R3... (les que no tenen trens també)
+  const routes = [...new Set([...lines.map((l) => l.route), ...summaries.map((s) => s.route)])].sort((a, b) =>
+    a.localeCompare(b, 'ca', { numeric: true }),
   )
-  const trains = trainsQuery.data ?? []
 
   return (
-    <main className="page mapa-page">
-      <header className="mapa-header">
-        <h1 className="title">Mapa</h1>
-        <p className="subtitle">
-          <span className={`mapa-live ${connected ? 'mapa-live--on' : ''}`} aria-hidden="true" />
-          {trainsQuery.isPending
-            ? 'Carregant els trens…'
-            : `${trains.length} trens circulant · ${connected ? 'en directe' : 'reconnectant…'}`}
-        </p>
-      </header>
+    <main className="mapa">
+      <section className="mapa__panel" aria-label="Línies i trens">
+        <header className="mapa__head">
+          <h1 className="title">Mapa en directe</h1>
+          <p className="mapa__status">
+            <span className={`mapa-live ${connected ? 'mapa-live--on' : ''}`} aria-hidden="true" />
+            {trainsQuery.isPending
+              ? 'Carregant els trens…'
+              : `${allTrains.length} trens circulant · ${connected ? 'en directe' : 'reconnectant…'}`}
+          </p>
+          <p className="mapa__help">
+            Cada etiqueta és un tren que circula ara: <b>la seva línia</b> i <b>els minuts de retard</b> que diu Renfe.
+            Es mou sol cada 30 s. Toca'n un de la llista per trobar-lo al mapa.
+          </p>
+        </header>
 
-      {trainsQuery.isError && (
-        <p className="alert-error">No s'han pogut carregar els trens. Es tornarà a provar sol.</p>
-      )}
+        {trainsQuery.isError && <p className="form-error">No s'han pogut carregar els trens. Es tornarà a provar sol.</p>}
 
-      <MapContainer center={CATALUNYA} zoom={8} className="map">
-        <TileLayer
-          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Dades: <a href="https://data.renfe.com">Renfe</a>'
-          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
-        {(linesQuery.data ?? []).map((line) =>
-          line.paths.map((path, i) => (
-            <Polyline
-              key={`${line.route}-${i}`}
-              positions={path}
-              pathOptions={{ color: line.color, weight: 3, opacity: 0.75 }}
-            />
-          )),
+        <div className="mapa__filters">
+          <div className="line-filter" role="group" aria-label="Triar una línia">
+            <button type="button" className="line-filter__all" aria-pressed={!route} onClick={() => chooseLine(null)}>
+              Totes
+            </button>
+            {routes.map((r) => {
+              const color = lineByRoute.get(r)?.color ?? summaries.find((s) => s.route === r)?.color ?? '#16181d'
+              const count = summaries.find((s) => s.route === r)?.trains ?? 0
+              return (
+                <button
+                  key={r}
+                  type="button"
+                  className="line-filter__line"
+                  aria-pressed={route === r}
+                  aria-label={`Línia ${r}: ${count} trens`}
+                  style={{ ['--line' as string]: color, ['--line-text' as string]: textOn(color) }}
+                  onClick={() => chooseLine(route === r ? null : r)}
+                >
+                  {r}
+                  <span className="line-filter__count">{count}</span>
+                </button>
+              )
+            })}
+          </div>
+          <label className="switch">
+            <input type="checkbox" checked={onlyLate} onChange={(e) => setOnlyLate(e.target.checked)} />
+            <span className="switch__track" aria-hidden="true" />
+            Només els que porten retard (3 min o més)
+          </label>
+        </div>
+
+        {route && (
+          <div className="line-summary" style={{ ['--line' as string]: lineByRoute.get(route)?.color ?? '#16181d' }}>
+            <div>
+              <p className="line-summary__name">
+                <span className="line-chip" style={{ background: lineByRoute.get(route)?.color, color: textOn(lineByRoute.get(route)?.color) }}>
+                  {route}
+                </span>
+                {/* No el nom de Renfe ("Terrassa - Manresa"): una línia té diversos recorreguts i en diria només un */}
+                Línia {route}
+              </p>
+              <p className="subtitle">
+                {summary
+                  ? `${summary.trains} trens circulant · ${summary.late} amb retard${summary.worst > 0 ? ` · el més endarrerit, +${summary.worst} min` : ''}`
+                  : 'Ara mateix no hi circula cap tren.'}
+              </p>
+            </div>
+            <button type="button" className="icon-button" aria-label="Veure totes les línies" onClick={() => chooseLine(null)}>
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
         )}
-        {trains.map((train) => (
-          <TrainMarker key={train.trip_id} train={train} line={linesByRoute.get(train.route ?? '')} now={now} />
-        ))}
-      </MapContainer>
 
-      <ul className="mapa-legend" aria-label="Llegenda del retard">
-        <li><span className="train-pin train-pin--ok">0</span> Puntual (menys de 3 min)</li>
-        <li><span className="train-pin train-pin--mid">+5</span> De 3 a 9 min</li>
-        <li><span className="train-pin train-pin--high">+12</span> 10 min o més</li>
-      </ul>
+        <div className="train-list">
+          <p className="train-list__label">
+            {list.length === 0 ? 'Cap tren' : `${list.length} ${list.length === 1 ? 'tren' : 'trens'}`}, del més endarrerit al més puntual
+          </p>
+          <ul>
+            {list.slice(0, LIST_LIMIT).map((train) => {
+              const badge = delayBadge(train.delay_s)
+              const color = colorOf(train)
+              return (
+                <li key={train.trip_id}>
+                  <button
+                    type="button"
+                    className={`train-row ${focused?.trip_id === train.trip_id ? 'train-row--active' : ''}`}
+                    onClick={() => focusTrain(train)}
+                  >
+                    <span className="line-chip" style={{ background: color, color: textOn(color) }}>
+                      {train.route}
+                    </span>
+                    <span className="train-row__text">
+                      <span className="train-row__dest">
+                        <ArrowRight size={13} aria-hidden="true" /> {train.headsign ?? 'Destinació desconeguda'}
+                      </span>
+                      <span className="train-row__next">{train.next_stop_name ? `Propera: ${train.next_stop_name}` : 'En ruta'}</span>
+                    </span>
+                    <span className={`delay-chip delay-chip--${badge.tone}`}>{badge.minutes === null ? '?' : `${badge.text}′`}</span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          {list.length > LIST_LIMIT && (
+            <p className="subtitle">I {list.length - LIST_LIMIT} més: tria una línia per veure-les totes.</p>
+          )}
+        </div>
+      </section>
+
+      <div className="mapa__map">
+        <MapContainer center={CATALUNYA} zoom={8} className="map">
+          <TileLayer
+            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Dades: <a href="https://data.renfe.com">Renfe</a>'
+            url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          />
+          {lines.map((line) =>
+            line.paths.map((path, i) => {
+              const dimmed = route !== null && line.route !== route
+              return (
+                <Polyline
+                  key={`${line.route}-${i}-${dimmed}`}
+                  positions={path}
+                  pathOptions={{ color: line.color, weight: dimmed ? 2 : route ? 6 : 3.5, opacity: dimmed ? 0.15 : 0.85 }}
+                />
+              )
+            }),
+          )}
+          {shown.map((train) => {
+            if (train.lat == null || train.lon == null) return null
+            const badge = delayBadge(train.delay_s)
+            const color = colorOf(train)
+            return (
+              <Marker
+                key={train.trip_id}
+                position={[train.lat, train.lon]}
+                icon={trainIcon(
+                  train.route ?? '?',
+                  color,
+                  badge.minutes === null ? '?' : badge.text,
+                  badge.tone,
+                  focused?.trip_id === train.trip_id,
+                  zoom >= DETAIL_ZOOM,
+                )}
+                title={`${train.route} cap a ${train.headsign ?? '?'} · ${delaySentence(badge.minutes)}`}
+                ref={(marker) => {
+                  if (marker) markers.current.set(train.trip_id, marker)
+                  else markers.current.delete(train.trip_id)
+                }}
+              >
+                <Popup>
+                  <div className="train-popup">
+                    <span className="train-popup__head">
+                      <span className="line-chip" style={{ background: color, color: textOn(color) }}>
+                        {train.route}
+                      </span>
+                      <span className="train-popup__dest">→ {train.headsign ?? 'Destinació desconeguda'}</span>
+                    </span>
+                    <strong className={`train-popup__delay train-popup__delay--${badge.tone}`}>{delaySentence(badge.minutes)}</strong>
+                    {train.next_stop_name && <span>Propera parada: {train.next_stop_name}</span>}
+                    {train.updated_at && <span className="train-popup__age">Dada de Renfe {ageLabel(train.updated_at, now)}</span>}
+                    <Link to={`/tren/${encodeURIComponent(train.trip_id)}`} className="train-popup__link">
+                      Parades i reports del tren <ArrowRight size={14} aria-hidden="true" />
+                    </Link>
+                  </div>
+                </Popup>
+              </Marker>
+            )
+          })}
+          <MapFocus line={route ? lineByRoute.get(route) : undefined} all={lines} target={focused} />
+          <ZoomWatcher onZoom={setZoom} />
+        </MapContainer>
+
+        <ul className="mapa-legend" aria-label="Com es llegeix una etiqueta">
+          <li className="mapa-legend__how">
+            <span className="train-pin train-pin--static">
+              <b style={{ background: '#F7A30D', color: textOn('#F7A30D') }}>R4</b>
+              <i className="train-pin__delay train-pin__delay--mid">+5</i>
+            </span>
+            = un tren de la R4 amb 5 min de retard
+          </li>
+          <li className="mapa-legend__how">
+            <span className="train-dot train-pin__delay--mid" style={{ borderColor: '#F7A30D' }} aria-hidden="true" />
+            De lluny, cada tren és un punt: apropa't per veure'n la línia i els minuts
+          </li>
+          <li>
+            <i className="legend-dot legend-dot--ok" /> Menys de 3 min
+          </li>
+          <li>
+            <i className="legend-dot legend-dot--mid" /> De 3 a 9 min
+          </li>
+          <li>
+            <i className="legend-dot legend-dot--high" /> 10 min o més
+          </li>
+          <li className="mapa-legend__live">
+            <Radio size={13} aria-hidden="true" /> Dades obertes de Renfe
+          </li>
+        </ul>
+      </div>
     </main>
   )
 }

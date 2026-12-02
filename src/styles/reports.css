@@ -321,7 +321,12 @@
 }
 
 .category-btn {
-  min-height: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 76px;
   padding: 12px 14px;
   border-radius: var(--radius);
   border: 1.5px solid var(--border);

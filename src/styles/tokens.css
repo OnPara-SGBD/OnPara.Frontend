@@ -29,10 +29,24 @@
 
   --danger: #b00020;
 
-  /* Retard dels trens al mapa (bloc 1): sempre amb el número a sobre (RF-31) */
+  /* Retard dels trens (mapa, inici, viatges): sempre amb el número a sobre (RF-31, RNF-14).
+     Els mateixos tres llindars a tota l'app: menys de 3 min, de 3 a 9, 10 o més */
   --delay-ok: #15803d;
   --delay-mid: #b45309;
   --delay-high: #b91c1c;
+  --delay-ok-soft: #dcfce7;
+  --delay-mid-soft: #fef3c7;
+  --delay-high-soft: #fee2e2;
+
+  /* Profunditat: les targetes es separen del fons amb ombra suau, no només amb vora */
+  --shadow-sm: 0 1px 2px rgb(22 24 29 / 0.06), 0 1px 1px rgb(22 24 29 / 0.04);
+  --shadow-md: 0 4px 16px rgb(22 24 29 / 0.08), 0 1px 3px rgb(22 24 29 / 0.06);
+  --shadow-lg: 0 18px 48px rgb(22 24 29 / 0.16);
+
+  /* Disseny responsive: a partir de 960 px, menú lateral i contingut més ample */
+  --sidebar-w: 248px;
+  --page-w: 760px;
+  --page-wide-w: 1180px;
 
   /* Formes */
   --radius-card: 22px;

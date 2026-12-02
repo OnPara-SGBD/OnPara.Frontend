@@ -27,7 +27,8 @@ function badges(ticket: Ticket): Badge[] {
   else if (minutes !== null && minutes > 0) list.push({ text: `${formatMinutes(minutes)} min`, tone: 'late', icon: 'clock' })
   else if (minutes !== null) list.push({ text: 'Puntual', tone: 'ok' })
   if (ticket.reports > 0) {
-    list.push({ text: `${ticket.reports} ${ticket.reports === 1 ? 'avís' : 'avisos'}`, tone: 'alert', icon: 'alert' })
+    // "reports", no "avisos": els avisos són els de "el teu tren surt d'aquí 15 min"
+    list.push({ text: `${ticket.reports} ${ticket.reports === 1 ? 'report' : 'reports'} de viatgers`, tone: 'alert', icon: 'alert' })
   }
   return list
 }
@@ -74,7 +75,7 @@ export function TicketCard({
         <button
           type="button"
           className="icon-button ticket__delete"
-          aria-label={`Treure ${ticket.origin.name} → ${ticket.destination.name} de la cartera`}
+          aria-label={`Treure ${ticket.origin.name} → ${ticket.destination.name} dels teus viatges`}
           onClick={onDelete}
         >
           <Trash2 size={16} aria-hidden="true" />

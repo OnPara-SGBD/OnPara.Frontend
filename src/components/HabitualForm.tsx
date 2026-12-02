@@ -70,7 +70,7 @@ export function HabitualForm({
       <WeekdayPicker value={days} onChange={setDays} />
       <RemindSelect value={remind} onChange={setRemind} />
       <p className="subtitle habitual-form__hint">
-        Cada dia triat, el tren de les {trip.departure} anirà sol a la cartera.
+        Cada dia triat, el tren de les {trip.departure} s’afegirà sol als teus viatges.
       </p>
       {error && <p className="form-error">{error}</p>}
       <div className="habitual-form__actions">
