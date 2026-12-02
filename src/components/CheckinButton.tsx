@@ -1,7 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, MapPin, TrainFront } from 'lucide-react'
 
-import { checkinTrip } from '../api/reports'
+import { checkinTrip, getTrainStops } from '../api/reports'
 
 type Props = {
   tripId: string
@@ -12,11 +12,19 @@ type Props = {
 
 export function CheckinButton({
   tripId,
-  checkedIn = false,
-  gpsVerified = false,
+  checkedIn,
+  gpsVerified,
   className = '',
 }: Props) {
   const queryClient = useQueryClient()
+
+  // Si la pantalla (p. ex. Inici) no passa l'estat, el llegim de la cache/API del tren
+  const stopsQuery = useQuery({
+    queryKey: ['train-stops', tripId],
+    queryFn: () => getTrainStops(tripId),
+    enabled: Boolean(tripId) && checkedIn === undefined,
+    retry: false,
+  })
 
   const mutation = useMutation({
     mutationFn: () => checkinTrip(tripId),
@@ -25,8 +33,10 @@ export function CheckinButton({
     },
   })
 
-  const verified = gpsVerified || Boolean(mutation.data?.gps_verified)
-  const done = checkedIn || mutation.isSuccess
+  const verified = Boolean(
+    gpsVerified ?? stopsQuery.data?.gps_verified ?? mutation.data?.gps_verified,
+  )
+  const done = Boolean(checkedIn ?? stopsQuery.data?.checked_in) || mutation.isSuccess
 
   return (
     <button

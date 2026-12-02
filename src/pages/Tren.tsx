@@ -18,6 +18,7 @@ import { PageHeader } from '../components/PageHeader'
 import { PunctualityChart } from '../components/PunctualityChart'
 import { useExpiredSession } from '../hooks/useExpiredSession'
 import { useGeolocation } from '../hooks/useGeolocation'
+import { useSession } from '../hooks/useSession'
 import { useTrainLive } from '../hooks/useTrainLive'
 import type { LiveEvent } from '../hooks/useTrainLive'
 import '../styles/reports.css'
@@ -59,6 +60,9 @@ function describeLiveEvent(event: LiveEvent): string | null {
   if (event.type === 'vots' && event.status === 'fiable') {
     return 'Un report ha passat a Fiable'
   }
+  if (event.type === 'alert' && event.text) {
+    return `Avís: ${event.text}`
+  }
   return null
 }
 
@@ -66,6 +70,7 @@ function describeLiveEvent(event: LiveEvent): string | null {
 export function TrenPage() {
   const { tripId = '' } = useParams()
   const queryClient = useQueryClient()
+  const { user } = useSession()
   const geo = useGeolocation()
 
   const [voteError, setVoteError] = useState<string | null>(null)
@@ -256,51 +261,59 @@ export function TrenPage() {
             <p className="subtitle">Encara no hi ha reports recents en aquest tren.</p>
           </div>
         ) : (
-          reports.map((report) => (
-            <article key={report.report_id} className="card report-card">
-              <div className="report-card__top">
-                <div className="report-card__tags">
-                  <span className="chip chip--category">{CATEGORY_LABELS[report.category]}</span>
-                  {report.observed_delay_min !== null && report.observed_delay_min !== undefined && (
-                    <span className="chip mono">+{report.observed_delay_min} min</span>
-                  )}
-                  <span className={`chip ${report.status === 'fiable' ? 'chip--trusted' : ''}`}>
-                    {report.status === 'fiable' ? 'Fiable' : 'Per confirmar'}
-                  </span>
-                  {report.gps_verified && (
-                    <span className="chip chip--gps">
-                      <MapPin size={12} aria-hidden="true" /> Verificat
+          reports.map((report) => {
+            const isMine = user !== null && report.user_id === user.id
+            return (
+              <article key={report.report_id} className="card report-card">
+                <div className="report-card__top">
+                  <div className="report-card__tags">
+                    <span className="chip chip--category">{CATEGORY_LABELS[report.category]}</span>
+                    {report.observed_delay_min !== null && report.observed_delay_min !== undefined && (
+                      <span className="chip mono">+{report.observed_delay_min} min</span>
+                    )}
+                    <span className={`chip ${report.status === 'fiable' ? 'chip--trusted' : ''}`}>
+                      {report.status === 'fiable' ? 'Fiable' : 'Per confirmar'}
                     </span>
-                  )}
+                    {report.gps_verified && (
+                      <span className="chip chip--gps">
+                        <MapPin size={12} aria-hidden="true" /> Verificat
+                      </span>
+                    )}
+                  </div>
+                  <span className="subtitle">{formatAgo(report.created_at, nowMs)}</span>
                 </div>
-                <span className="subtitle">{formatAgo(report.created_at, nowMs)}</span>
-              </div>
 
-              {report.comment && <p className="report-card__comment">{report.comment}</p>}
+                {report.comment && <p className="report-card__comment">{report.comment}</p>}
 
-              <div className="report-card__footer">
-                <span className="subtitle">@{report.alias}</span>
-                <div className="vote-group">
-                  <button
-                    type="button"
-                    className={`vote-btn ${report.my_vote === 1 ? 'vote-btn--active' : ''}`}
-                    disabled={voteMutation.isPending}
-                    onClick={() => voteMutation.mutate({ reportId: report.report_id, vote: 1 })}
-                  >
-                    <ThumbsUp size={14} aria-hidden="true" /> Confirmo ({report.confirmations})
-                  </button>
-                  <button
-                    type="button"
-                    className={`vote-btn ${report.my_vote === -1 ? 'vote-btn--active' : ''}`}
-                    disabled={voteMutation.isPending}
-                    onClick={() => voteMutation.mutate({ reportId: report.report_id, vote: -1 })}
-                  >
-                    <ThumbsDown size={14} aria-hidden="true" /> {report.denials}
-                  </button>
+                <div className="report-card__footer">
+                  <span className="subtitle">
+                    @{report.alias}
+                    {isMine ? ' (tu)' : ''}
+                  </span>
+                  <div className="vote-group">
+                    <button
+                      type="button"
+                      className={`vote-btn ${report.my_vote === 1 ? 'vote-btn--active' : ''}`}
+                      disabled={voteMutation.isPending || isMine}
+                      title={isMine ? 'No pots votar el teu propi report' : undefined}
+                      onClick={() => voteMutation.mutate({ reportId: report.report_id, vote: 1 })}
+                    >
+                      <ThumbsUp size={14} aria-hidden="true" /> Confirmo ({report.confirmations})
+                    </button>
+                    <button
+                      type="button"
+                      className={`vote-btn ${report.my_vote === -1 ? 'vote-btn--active' : ''}`}
+                      disabled={voteMutation.isPending || isMine}
+                      title={isMine ? 'No pots votar el teu propi report' : undefined}
+                      onClick={() => voteMutation.mutate({ reportId: report.report_id, vote: -1 })}
+                    >
+                      <ThumbsDown size={14} aria-hidden="true" /> {report.denials}
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </article>
-          ))
+              </article>
+            )
+          })
         )}
       </section>
 

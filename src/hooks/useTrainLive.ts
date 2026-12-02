@@ -10,6 +10,7 @@ export type LiveEvent = {
   riders?: number
   report_id?: number
   status?: string
+  text?: string
 }
 
 export function useTrainLive(
@@ -27,17 +28,18 @@ export function useTrainLive(
   useEffect(() => {
     if (!tripId) return
 
-    let closed = false
+    const abort = new AbortController()
     let socket: WebSocket | null = null
     let retryTimer: number | undefined
 
     const connect = () => {
+      if (abort.signal.aborted) return
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
       const url = `${protocol}//${window.location.host}/ws/trips/${encodeURIComponent(tripId)}`
       socket = new WebSocket(url)
 
       socket.onopen = () => {
-        if (!closed) setConnected(true)
+        if (!abort.signal.aborted) setConnected(true)
       }
 
       socket.onmessage = (msg) => {
@@ -53,7 +55,7 @@ export function useTrainLive(
       }
 
       socket.onclose = () => {
-        if (closed) return
+        if (abort.signal.aborted) return
         setConnected(false)
         retryTimer = window.setTimeout(connect, 3000)
       }
@@ -66,7 +68,7 @@ export function useTrainLive(
     connect()
 
     return () => {
-      closed = true
+      abort.abort()
       setConnected(false)
       if (retryTimer !== undefined) window.clearTimeout(retryTimer)
       socket?.close()
