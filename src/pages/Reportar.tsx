@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { MapPin } from 'lucide-react'
+import { MapPin, Send } from 'lucide-react'
+import type { FormEvent } from 'react'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 
 import { ApiError } from '../api/client'
-import { CATEGORIES, checkinTrip, createReport, getTrainStops } from '../api/reports'
+import { CATEGORIES, CATEGORY_LABELS, checkinTrip, createReport, getTrainStops } from '../api/reports'
 import type { Category } from '../api/reports'
 import { PageHeader } from '../components/PageHeader'
 import { useExpiredSession } from '../hooks/useExpiredSession'
@@ -18,6 +19,7 @@ export function ReportarPage() {
   const queryClient = useQueryClient()
   const geo = useGeolocation()
 
+  const [selected, setSelected] = useState<Category | null>(null)
   const [delayInput, setDelayInput] = useState('')
   const [comment, setComment] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -80,7 +82,12 @@ export function ReportarPage() {
     gpsMutation.mutate(coords)
   }
 
-  function handleSend(category: Category) {
+  function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!selected) {
+      setErrorMessage('Tria primer una categoria.')
+      return
+    }
     if (delayInput.trim() !== '') {
       const n = Number(delayInput)
       if (!Number.isInteger(n) || n < 0 || n > 600) {
@@ -88,7 +95,7 @@ export function ReportarPage() {
         return
       }
     }
-    mutation.mutate(category)
+    mutation.mutate(selected)
   }
 
   const verified = Boolean(stopsQuery.data?.gps_verified || gpsMutation.data?.gps_verified)
@@ -127,55 +134,77 @@ export function ReportarPage() {
 
       {errorMessage && <p className="alert-error">{errorMessage}</p>}
 
-      <p className="subtitle">
-        Prem una categoria per enviar el report a l'instant (si vols, afegeix primer el retard o un comentari a sota).
-      </p>
+      <form className="report-form" onSubmit={handleSubmit}>
+        <p className="subtitle">
+          Tria què està passant, afegeix detalls si vols i prem enviar.
+        </p>
 
-      <div className="category-grid" role="group" aria-label="Categories de report">
-        {CATEGORIES.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            className="category-btn"
-            disabled={mutation.isPending}
-            onClick={() => handleSend(item.value)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <h2 className="section-heading">Detalls opcionals</h2>
-
-        <div className="form-field">
-          <label htmlFor="observed-delay">Retard observat (minuts)</label>
-          <input
-            id="observed-delay"
-            type="number"
-            min={0}
-            max={600}
-            inputMode="numeric"
-            placeholder="Ex: 10"
-            className="form-input mono"
-            value={delayInput}
-            onChange={(e) => setDelayInput(e.target.value)}
-          />
+        <div className="category-grid" role="group" aria-label="Categories de report">
+          {CATEGORIES.map((item) => {
+            const active = selected === item.value
+            return (
+              <button
+                key={item.value}
+                type="button"
+                className={`category-btn ${active ? 'category-btn--active' : ''}`}
+                aria-pressed={active}
+                disabled={mutation.isPending}
+                onClick={() => {
+                  setSelected(item.value)
+                  setErrorMessage(null)
+                }}
+              >
+                {item.label}
+              </button>
+            )
+          })}
         </div>
 
-        <div className="form-field">
-          <label htmlFor="report-comment">Comentari ({comment.length}/140)</label>
-          <textarea
-            id="report-comment"
-            rows={2}
-            maxLength={140}
-            placeholder="Ex: Aturat a l'entrada de Sils"
-            className="form-input"
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-          />
-        </div>
-      </section>
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <h2 className="section-heading">Detalls opcionals</h2>
+
+          <div className="form-field">
+            <label htmlFor="observed-delay">Retard observat (minuts)</label>
+            <input
+              id="observed-delay"
+              type="number"
+              min={0}
+              max={600}
+              inputMode="numeric"
+              placeholder="Ex: 10"
+              className="form-input mono"
+              value={delayInput}
+              onChange={(e) => setDelayInput(e.target.value)}
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="report-comment">Comentari ({comment.length}/140)</label>
+            <textarea
+              id="report-comment"
+              rows={2}
+              maxLength={140}
+              placeholder="Ex: Aturat a l'entrada de Sils"
+              className="form-input"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+            />
+          </div>
+        </section>
+
+        <button
+          type="submit"
+          className="button button-primary report-submit"
+          disabled={!selected || mutation.isPending}
+        >
+          <Send size={18} aria-hidden="true" />
+          {mutation.isPending
+            ? 'Enviant...'
+            : selected
+              ? `Enviar report: ${CATEGORY_LABELS[selected]}`
+              : 'Tria una categoria per enviar'}
+        </button>
+      </form>
     </main>
   )
 }

@@ -308,6 +308,12 @@
 }
 
 /* pantalla reportar */
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
 .category-grid {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
@@ -332,8 +338,24 @@
   color: var(--accent-deep);
 }
 
+.category-btn--active,
+.category-btn--active:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
 .category-btn:disabled {
   opacity: 0.6;
+}
+
+.report-submit {
+  width: 100%;
+}
+
+.report-submit:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .form-field {
