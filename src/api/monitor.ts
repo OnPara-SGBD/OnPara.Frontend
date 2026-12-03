@@ -1,6 +1,11 @@
 // Bloc 4 · "Sota el capó": missatges del WebSocket /ws/redis (vegeu api/app/routers/monitor.py).
 
-export type Kind = 'stream' | 'hash' | 'zset' | 'set' | 'geo' | 'ts' | 'pubsub' | 'string' | 'search' | 'other'
+export type Kind = 'stream' | 'hash' | 'zset' | 'set' | 'geo' | 'ts' | 'pubsub' | 'string' | 'search' | 'list' | 'other'
+
+/** Qui pot obrir la pantalla: els administradors i el compte de demo (el mateix que comprova l'API). */
+export function canWatchRedis(user: { role: string; username: string } | null | undefined): boolean {
+  return user?.role === 'admin' || user?.username === 'demo'
+}
 
 /** Una ordre que ha rebut Redis, ja explicada. */
 export interface RedisEvent {
@@ -32,6 +37,19 @@ export interface Overview {
   reports: { incidents: number; trip_lists: number; riders: number; ratelimits: number }
   series: { count: number; samples: number }
   pubsub: { channels: number; listeners: number }
+  seen?: { trains: number; alerts: number }
+  heartbeat?: { ttl: number | null }
+  trips?: {
+    stations: number
+    popular: number
+    recent_searches: number
+    cached: number
+    version: string | null
+    reminders: number
+    reminders_next_in_s: number | null
+    inboxes: number
+    marks: number
+  }
 }
 
 export interface CompareResult {

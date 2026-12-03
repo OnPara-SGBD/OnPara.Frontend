@@ -1,4 +1,4 @@
-// Bloc 4 · Connexió a "Sota el capó" (WebSocket /ws/redis, només administradors).
+// Bloc 4 · Connexió a "Sota el capó" (WebSocket /ws/redis, administradors i compte de demo).
 //
 //   const monitor = useRedisMonitor((events) => { ... })   // onEvents: per animar el mapa
 //   monitor.events, monitor.overview, monitor.compare(100000)

@@ -23,6 +23,7 @@
   --k-pubsub: #ff7ab8;
   --k-string: #b8c0cc;
   --k-search: #56c2ff;
+  --k-list: #e0a96d;
   --k-other: #8d939e;
 
   min-height: 100vh;
@@ -56,6 +57,7 @@
 .capo-k-pubsub { --k: var(--k-pubsub); }
 .capo-k-string { --k: var(--k-string); }
 .capo-k-search { --k: var(--k-search); }
+.capo-k-list { --k: var(--k-list); }
 .capo-k-other { --k: var(--k-other); }
 
 .capo__head {

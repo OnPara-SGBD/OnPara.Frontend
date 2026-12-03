@@ -2,6 +2,7 @@ import { BadgeCheck, ChevronRight, Cpu, Flag, LogOut, MapPin, ShieldCheck, Targe
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { canWatchRedis } from '../api/monitor'
 import type { Movement, Profile } from '../api/usuaris'
 import { useProfile, useSession } from '../hooks/useSession'
 import { formatDay, formatDelta, formatReputation, initials, ordinal } from '../lib/format'
@@ -192,7 +193,7 @@ export function PerfilPage() {
                   <ChevronRight size={18} aria-hidden="true" />
                 </Link>
               )}
-              {user.role === 'admin' && (
+              {canWatchRedis(user) && (
                 <Link to="/admin/redis" className="menu-list__item">
                   <Cpu size={18} aria-hidden="true" /> Sota el capó: Redis en directe
                   <ChevronRight size={18} aria-hidden="true" />
