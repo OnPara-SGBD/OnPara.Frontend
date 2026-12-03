@@ -4,8 +4,8 @@ import '../styles/mapa.css'
 import { useQuery } from '@tanstack/react-query'
 import L from 'leaflet'
 import { ArrowRight, Radio, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react'
+import { MapContainer, Marker, type MarkerProps, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { Link, useSearchParams } from 'react-router'
 
 import {
@@ -24,13 +24,18 @@ import { MAP_TRAINS_KEY, useMapLive } from '../hooks/useMapLive'
 const CATALUNYA: [number, number] = [41.7, 1.9]
 const LIST_LIMIT = 60
 
-// --- L'etiqueta de cada tren al mapa -----------------------------------------------------
-// [R4 | +12]: a l'esquerra la línia amb el seu color (de quina línia és el tren) i a la
-// dreta els minuts de retard amb el color del retard (RF-31: el número sempre, no només el color).
-// Amb el mapa de lluny (tot Catalunya) hi ha massa trens junts a Barcelona perquè les etiquetes
-// es llegeixin: cada tren és un punt del color del retard amb la vora del color de la línia.
-// En apropar-s'hi (zoom 10 o més), surt l'etiqueta sencera.
+// --- Cada tren al mapa: un símbol de tren ---------------------------------------------------
+// De lluny (tot Catalunya): una bombolla del color de la línia amb un tren a dins i un anell del
+// color del retard. A Barcelona n'hi ha molts junts i una etiqueta amb text no es llegiria.
+// De prop (zoom 10 o més) o el tren triat: [🚆 R4 | +12], la línia amb el seu color i els
+// minuts de retard amb el color del retard (RF-31: el número sempre, no només el color).
 const DETAIL_ZOOM = 10
+const TRAIN_SVG =
+  '<svg class="train-glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" ' +
+  'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
+  '<rect x="5" y="2.5" width="14" height="14.5" rx="3.5"/><path d="M5 10h14"/>' +
+  '<path d="M9 13.6h.01M15 13.6h.01"/><path d="M8.5 21.5l2-4.5M15.5 21.5l-2-4.5"/></svg>'
+
 const icons = new Map<string, L.DivIcon>()
 function trainIcon(route: string, color: string, delay: string, tone: DelayTone, selected: boolean, detailed: boolean): L.DivIcon {
   const key = [route, color, delay, tone, selected, detailed].join('|')
@@ -41,22 +46,76 @@ function trainIcon(route: string, color: string, delay: string, tone: DelayTone,
           className: 'train-pin-wrap',
           html:
             `<span class="train-pin${selected ? ' train-pin--selected' : ''}">` +
-            `<b style="background:${color};color:${textOn(color)}">${route}</b>` +
+            `<b style="background:${color};color:${textOn(color)}">${TRAIN_SVG}${route}</b>` +
             `<i class="train-pin__delay train-pin__delay--${tone}">${delay}</i></span>`,
-          iconSize: [64, 22],
-          iconAnchor: [32, 11],
-          popupAnchor: [0, -12],
+          iconSize: [80, 24],
+          iconAnchor: [40, 12],
+          popupAnchor: [0, -13],
         })
       : L.divIcon({
           className: 'train-pin-wrap',
-          html: `<span class="train-dot train-pin__delay--${tone}" style="border-color:${color}"></span>`,
-          iconSize: [16, 16],
-          iconAnchor: [8, 8],
-          popupAnchor: [0, -8],
+          html:
+            `<span class="train-dot train-dot--${tone}" style="background:${color};color:${textOn(color)}">` +
+            `${TRAIN_SVG}</span>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
+          popupAnchor: [0, -12],
         })
     icons.set(key, icon)
   }
   return icon
+}
+
+// --- Els trens es desplacen, no salten ------------------------------------------------------
+// Renfe dona una posició nova cada 30 s. En lloc de fer saltar el marcador, es fa lliscar fins
+// a la posició nova en 1,5 s: així es veu que el tren avança. (Si la pestanya no és visible,
+// el navegador atura requestAnimationFrame i el tren va directe a la posició final.)
+const GLIDE_MS = 1500
+function useGlide(marker: RefObject<L.Marker | null>, lat: number, lon: number) {
+  useEffect(() => {
+    const m = marker.current
+    if (!m) return
+    // Des d'on és ara (si l'animació anterior no havia acabat, des d'on s'havia quedat)
+    const start = m.getLatLng()
+    const end = L.latLng(lat, lon)
+    if (start.equals(end) || document.hidden) {
+      m.setLatLng(end)
+      return
+    }
+    const t0 = performance.now()
+    const anim = { frame: 0 }
+    const step = (t: number) => {
+      const k = Math.min(1, (t - t0) / GLIDE_MS)
+      const e = k * (2 - k) // comença ràpid i frena en arribar
+      m.setLatLng([start.lat + (end.lat - start.lat) * e, start.lng + (end.lng - start.lng) * e])
+      if (k < 1) anim.frame = requestAnimationFrame(step)
+    }
+    anim.frame = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(anim.frame)
+  }, [marker, lat, lon])
+}
+
+/** Un marcador de tren que llisca fins a cada posició nova. */
+function TrainMarker({
+  lat,
+  lon,
+  onRef,
+  ...props
+}: { lat: number; lon: number; onRef: (marker: L.Marker | null) => void } & Omit<MarkerProps, 'position' | 'ref'>) {
+  const marker = useRef<L.Marker | null>(null)
+  // La posició inicial només: les següents les mou useGlide (si no, react-leaflet el faria saltar)
+  const [initial] = useState<[number, number]>(() => [lat, lon])
+  useGlide(marker, lat, lon)
+  return (
+    <Marker
+      {...props}
+      position={initial}
+      ref={(m) => {
+        marker.current = m
+        onRef(m)
+      }}
+    />
+  )
 }
 
 /** Avisa quan canvia el zoom, per passar de punts a etiquetes. */
@@ -144,8 +203,8 @@ export function MapaPage() {
               : `${allTrains.length} trens circulant · ${connected ? 'en directe' : 'reconnectant…'}`}
           </p>
           <p className="mapa__help">
-            Cada etiqueta és un tren que circula ara: <b>la seva línia</b> i <b>els minuts de retard</b> que diu Renfe.
-            Es mou sol cada 30 s. Toca'n un de la llista per trobar-lo al mapa.
+            Cada <b>símbol de tren</b> és un tren que circula ara, amb <b>la seva línia</b> i <b>els minuts de retard</b> que diu Renfe.
+            Avança sol cada 30 s amb la posició que publica Renfe. Toca'n un de la llista per trobar-lo al mapa.
           </p>
         </header>
 
@@ -263,9 +322,11 @@ export function MapaPage() {
             const badge = delayBadge(train.delay_s)
             const color = colorOf(train)
             return (
-              <Marker
+              <TrainMarker
                 key={train.trip_id}
-                position={[train.lat, train.lon]}
+                lat={train.lat}
+                lon={train.lon}
+                zIndexOffset={focused?.trip_id === train.trip_id ? 1000 : 0}
                 icon={trainIcon(
                   train.route ?? '?',
                   color,
@@ -275,7 +336,7 @@ export function MapaPage() {
                   zoom >= DETAIL_ZOOM,
                 )}
                 title={`${train.route} cap a ${train.headsign ?? '?'} · ${delaySentence(badge.minutes)}`}
-                ref={(marker) => {
+                onRef={(marker) => {
                   if (marker) markers.current.set(train.trip_id, marker)
                   else markers.current.delete(train.trip_id)
                 }}
@@ -296,7 +357,7 @@ export function MapaPage() {
                     </Link>
                   </div>
                 </Popup>
-              </Marker>
+              </TrainMarker>
             )
           })}
           <MapFocus line={route ? lineByRoute.get(route) : undefined} all={lines} target={focused} />
@@ -306,14 +367,22 @@ export function MapaPage() {
         <ul className="mapa-legend" aria-label="Com es llegeix una etiqueta">
           <li className="mapa-legend__how">
             <span className="train-pin train-pin--static">
-              <b style={{ background: '#F7A30D', color: textOn('#F7A30D') }}>R4</b>
+              <b style={{ background: '#F7A30D', color: textOn('#F7A30D') }}>
+                <span dangerouslySetInnerHTML={{ __html: TRAIN_SVG }} />
+                R4
+              </b>
               <i className="train-pin__delay train-pin__delay--mid">+5</i>
             </span>
             = un tren de la R4 amb 5 min de retard
           </li>
           <li className="mapa-legend__how">
-            <span className="train-dot train-pin__delay--mid" style={{ borderColor: '#F7A30D' }} aria-hidden="true" />
-            De lluny, cada tren és un punt: apropa't per veure'n la línia i els minuts
+            <span
+              className="train-dot train-dot--mid train-dot--static"
+              style={{ background: '#F7A30D', color: textOn('#F7A30D') }}
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: TRAIN_SVG }}
+            />
+            De lluny: el color de dins és la línia i l'anell, el retard. Apropa't per veure'n els minuts
           </li>
           <li>
             <i className="legend-dot legend-dot--ok" /> Menys de 3 min

@@ -34,9 +34,13 @@
 }
 
 @media (min-width: 960px) {
+  /* Alçada fixa de la pantalla: amb flex: 1 i min-height automàtic, la llista llarga de trens
+     estirava la pàgina (i el mapa) fins a milers de píxels i el mapa sortia en blanc. */
   .mapa {
+    flex: none;
     flex-direction: row;
     height: 100dvh;
+    min-height: 0;
     padding: 0;
     gap: 0;
   }
@@ -339,7 +343,7 @@
 .train-pin {
   display: inline-flex;
   align-items: stretch;
-  height: 22px;
+  height: 24px;
   border-radius: 7px;
   overflow: hidden;
   border: 2px solid #ffffff;
@@ -358,8 +362,21 @@
 .train-pin i {
   display: inline-flex;
   align-items: center;
+  gap: 3px;
   padding: 0 5px;
   font-style: normal;
+}
+
+/* El símbol del tren (SVG amb currentColor: agafa el color del text de la línia) */
+.train-glyph {
+  display: block;
+  width: 14px;
+  height: 14px;
+  flex: none;
+}
+
+.train-pin b > span {
+  display: inline-flex;
 }
 
 .train-pin__delay {
@@ -385,15 +402,40 @@
   z-index: 10;
 }
 
-/* De lluny: un punt del color del retard, amb la vora del color de la línia */
+/* De lluny: una bombolla del color de la línia amb el tren a dins i un anell del color del retard */
 .train-dot {
-  display: block;
-  width: 16px;
-  height: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
-  border: 3px solid;
+  border: 3px solid var(--delay-ok);
   box-shadow: 0 0 0 1.5px #ffffff, 0 1px 4px rgb(0 0 0 / 0.4);
   cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.train-dot .train-glyph {
+  width: 13px;
+  height: 13px;
+}
+
+.train-dot:hover {
+  transform: scale(1.2);
+}
+
+.train-dot--mid {
+  border-color: var(--delay-mid);
+}
+
+.train-dot--high {
+  border-color: var(--delay-high);
+}
+
+.train-dot--static {
+  flex: none;
+  cursor: default;
 }
 
 .train-pin--static {
