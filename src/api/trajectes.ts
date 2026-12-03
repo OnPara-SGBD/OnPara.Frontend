@@ -90,6 +90,27 @@ export const getTickets = () => request<Ticket[]>('/tickets')
 export const addTicket = (body: TicketIn) =>
   request<Ticket>('/tickets', { method: 'POST', body: JSON.stringify(body) })
 
+/**
+ * On s'ha d'anar després de guardar un tren: a la cartera, amb el viatge nou destacat (?nou=id).
+ * La cartera obre sola la pestanya on és (avui, propers dies o historial).
+ * Si ja el tenies (409), el busca a la llista i el destaca igual (?ja=1).
+ */
+export async function walletAfterSave(body: TicketIn): Promise<string> {
+  try {
+    const ticket = await addTicket(body)
+    return `/cartera?nou=${ticket.id}`
+  } catch (error) {
+    if (!(error instanceof ApiError && error.status === 409)) throw error
+    const existing = (await getTickets()).find(
+      (t) =>
+        t.trip_id === body.trip_id &&
+        t.origin.stop_id === body.origin_stop_id &&
+        (!body.service_date || t.service_date === body.service_date),
+    )
+    return existing ? `/cartera?nou=${existing.id}&ja=1` : '/cartera'
+  }
+}
+
 export type TicketScan = components['schemas']['TicketScanOut']
 
 /** Llegeix una foto del bitllet amb OCR (RF-08): origen, destinació, dia i hora. Tot pot venir buit. */

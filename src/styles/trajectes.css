@@ -1049,3 +1049,72 @@ button.badge--muted {
 .transfer .trip-line {
   gap: 6px;
 }
+
+/* --- El viatge que s'acaba de guardar ------------------------------------------------ */
+
+.wallet-saved {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--delay-ok-soft);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.wallet-saved svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--delay-ok);
+}
+
+.wallet-saved--past {
+  background: var(--delay-mid-soft);
+}
+
+.wallet-saved--past svg {
+  color: var(--delay-mid);
+}
+
+.ticket--new {
+  border-color: var(--delay-ok);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--delay-ok) 25%, transparent);
+  animation: ticket-new 1.6s ease-out;
+}
+
+@keyframes ticket-new {
+  from {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--delay-ok) 35%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ticket--new {
+    animation: none;
+  }
+}
+
+/* El botó de guardar de Buscar un tren: enganxat a baix de la pantalla mentre es mira la llista.
+   Al mòbil, per sobre del menú de sota (~72 px). */
+.save-bar {
+  position: sticky;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  margin: 0 -10px;
+  border-radius: calc(var(--radius) + 6px);
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+@media (min-width: 960px) {
+  .save-bar {
+    bottom: 16px;
+  }
+}

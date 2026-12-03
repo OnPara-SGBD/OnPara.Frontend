@@ -48,9 +48,12 @@ export function TicketCard({
   ticket,
   onDelete,
   showDay = true,
+  highlight = false,
 }: {
   ticket: Ticket
   onDelete: () => void
+  /** El que s'acaba de guardar: es destaca i la pàgina hi baixa */
+  highlight?: boolean
   /** A l'apartat "Avui" no cal repetir el dia a cada targeta */
   showDay?: boolean
 }) {
@@ -58,7 +61,10 @@ export function TicketCard({
   const arrivalLate = past ? null : shiftTime(ticket.arrival_at, ticket.live?.delay_s)
 
   return (
-    <li className={`ticket ${past ? 'ticket--past' : ''}`}>
+    <li
+      className={`ticket ${past ? 'ticket--past' : ''} ${highlight ? 'ticket--new' : ''}`}
+      ref={highlight ? (el) => el?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : undefined}
+    >
       <div className="ticket__head">
         {showDay && <span className="ticket__day">{dayLabel(ticket.service_date)}</span>}
         <span className="ticket__badges">

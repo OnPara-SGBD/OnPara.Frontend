@@ -174,7 +174,7 @@ export function StationPicker({ label, value, onChange, placeholder }: Props) {
               <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => choose(station)}>
                 <TrendingUp size={16} aria-hidden="true" />
                 <span className="station-list__name">{station.name}</span>
-                {station.stop_id.startsWith('demo-') && <span className="station-list__demo">prova</span>}
+                {station.stop_id.startsWith('demo-') && <span className="station-list__demo">trens de prova</span>}
                 <span className="station-list__lines mono">{station.lines.slice(0, 4).join(' ')}</span>
               </button>
             </li>
@@ -189,7 +189,7 @@ export function StationPicker({ label, value, onChange, placeholder }: Props) {
               <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => choose(station)}>
                 <MapPin size={16} aria-hidden="true" />
                 <span className="station-list__name">{station.name}</span>
-                {station.stop_id.startsWith('demo-') && <span className="station-list__demo">prova</span>}
+                {station.stop_id.startsWith('demo-') && <span className="station-list__demo">trens de prova</span>}
                 <span className="station-list__lines mono">{station.lines.slice(0, 4).join(' ')}</span>
               </button>
             </li>

@@ -3,7 +3,7 @@ import { ArrowUpDown, Eye, Plus } from 'lucide-react'
 import { useNavigate, useSearchParams } from 'react-router'
 
 import { ApiError } from '../api/client'
-import { addTicket, findNextTrip, findTransfers, findTrips, type StationRef, type TripOption } from '../api/trajectes'
+import { walletAfterSave, findNextTrip, findTransfers, findTrips, type StationRef, type TripOption } from '../api/trajectes'
 import { HabitualForm } from '../components/HabitualForm'
 import { HorariSpeed } from '../components/HorariSpeed'
 import { useSession } from '../hooks/useSession'
@@ -178,17 +178,20 @@ export function AfegirTrajectePage() {
   const selected = trips.find((t) => t.trip_id === picked) ?? closestTo(trips, scannedTime) ?? trips[0]
 
   const save = useMutation({
+    // En guardar, a la cartera amb el viatge nou destacat i a la seva pestanya: abans s'obria sempre
+    // "Avui" i un tren de demà quedava amagat a "Propers dies" (semblava que no s'havia guardat)
     mutationFn: (trip: TripOption) =>
-      addTicket({
+      walletAfterSave({
         trip_id: trip.trip_id,
         origin_stop_id: origin!.stop_id,
         destination_stop_id: destination!.stop_id,
         service_date: trip.service_date,
         source: params.get('src') === 'ocr' ? 'ocr' : 'manual',
       }),
-    onSuccess: () => {
+    onSuccess: (url) => {
       void queryClient.invalidateQueries({ queryKey: ['tickets'] })
-      navigate('/cartera')
+      void queryClient.invalidateQueries({ queryKey: ['recent-searches'] })
+      navigate(url)
     },
   })
 
@@ -317,8 +320,9 @@ export function AfegirTrajectePage() {
         </section>
       )}
 
+      {/* Sempre a la vista (sticky): amb 20 trens a la llista, el botó quedava molt avall */}
       {selected && (
-        <div className="stack">
+        <div className="save-bar">
           {saveError && <p className="form-error">{saveError}</p>}
           <button
             type="button"
@@ -326,8 +330,13 @@ export function AfegirTrajectePage() {
             disabled={save.isPending}
             onClick={() => save.mutate(selected)}
           >
-            <Plus size={20} aria-hidden="true" /> {save.isPending ? 'Guardant…' : 'Guardar als meus viatges'}
+            <Plus size={20} aria-hidden="true" />{' '}
+            {save.isPending ? 'Guardant…' : `Guardar el tren de les ${selected.departure}`}
           </button>
+        </div>
+      )}
+      {selected && (
+        <div className="stack">
           {/* RF-07: que vagi sol a la cartera cada setmana */}
           <HabitualForm
             key={selected.trip_id}

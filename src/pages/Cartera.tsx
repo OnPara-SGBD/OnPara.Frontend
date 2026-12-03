@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { CalendarPlus, ChevronRight, History, Plus, Search } from 'lucide-react'
+import { CalendarPlus, CheckCircle2, ChevronRight, History, Plus, Search } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
@@ -108,17 +108,34 @@ export function CarteraPage() {
     { key: 'anteriors', label: 'Historial', count: past.length },
   ]
   const asked = params.get('vista') as View | null
-  // Si no se n'ha triat cap: avui si n'hi ha; si no, els propers
+  // El viatge que s'acaba de guardar (?nou=id, des de Buscar un tren): s'obre la seva pestanya i es destaca
+  const newId = Number(params.get('nou')) || null
+  const fresh = newId ? all.find((t) => t.id === newId) : undefined
+  const freshView: View | null = fresh
+    ? fresh.when === 'anterior'
+      ? 'anteriors'
+      : fresh.service_date <= today
+        ? 'avui'
+        : 'propers'
+    : null
+  // Si no se n'ha triat cap: la del viatge nou; si no, avui si n'hi ha; si no, els propers
   const view: View =
-    asked && tabs.some((tab) => tab.key === asked) ? asked : todays.length || !upcoming.length ? 'avui' : 'propers'
+    asked && tabs.some((tab) => tab.key === asked)
+      ? asked
+      : (freshView ?? (todays.length || !upcoming.length ? 'avui' : 'propers'))
   const setView = (next: View) => setParams({ vista: next }, { replace: true })
   const shown = view === 'avui' ? todays : view === 'propers' ? upcoming : past
+
+  // Les cerques recents són les que no has guardat: si ja tens aquell trajecte per fer, no hi surt
+  const saved = new Set(all.filter((t) => t.when !== 'anterior').map((t) => `${t.origin.stop_id}>${t.destination.stop_id}`))
+  const recents = (recent.data ?? []).filter((r) => !saved.has(`${r.origin.stop_id}>${r.destination.stop_id}`))
 
   const card = (t: Ticket) => (
     <TicketCard
       key={t.id}
       ticket={t}
       showDay={view !== 'avui'}
+      highlight={t.id === newId}
       onDelete={() => {
         remove.reset()
         setToDelete(t)
@@ -175,6 +192,20 @@ export function CarteraPage() {
               ))}
             </div>
 
+            {fresh && (
+              <p className={`wallet-saved ${fresh.when === 'anterior' ? 'wallet-saved--past' : ''}`} role="status">
+                <CheckCircle2 size={18} aria-hidden="true" />
+                <span>
+                  {params.get('ja') ? 'Aquest tren ja era als teus viatges' : 'Guardat'}: {dayLabel(fresh.service_date).toLowerCase()} a les{' '}
+                  {fresh.departure}, {fresh.origin.name} → {fresh.destination.name}.
+                  {fresh.when === 'anterior'
+                    ? ' Aquest tren ja ha arribat a la destinació, per això és a l’historial.'
+                    : view === 'propers'
+                      ? ' És a «Propers dies»: el dia del viatge passarà a «Avui».'
+                      : ''}
+                </span>
+              </p>
+            )}
             <div id="wallet-panel" role="tabpanel" aria-labelledby={`tab-${view}`}>
               {tickets.isPending && <div className="skeleton" style={{ height: 180 }} aria-label="Carregant" />}
               {tickets.isSuccess && shown.length === 0 && (
@@ -236,11 +267,11 @@ export function CarteraPage() {
               <h2>Cerques recents</h2>
               <p>Trajectes que has buscat sense guardar, amb el proper tren. Toca’n un per tornar-lo a buscar.</p>
             </div>
-            {!recent.data || recent.data.length === 0 ? (
+            {recents.length === 0 ? (
               <p className="subtitle wallet-note">Encara no has buscat cap trajecte.</p>
             ) : (
               <ul className="ticket-list">
-                {recent.data.map((s) => (
+                {recents.map((s) => (
                   <RecentRow key={`${s.origin.stop_id}-${s.destination.stop_id}`} search={s} />
                 ))}
               </ul>

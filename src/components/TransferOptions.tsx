@@ -2,8 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle, ArrowRightLeft, Plus } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
-import { ApiError } from '../api/client'
-import { addTicket, type StationRef, type Transfer } from '../api/trajectes'
+import { walletAfterSave, type StationRef, type Transfer } from '../api/trajectes'
 import { delayText } from '../lib/trajectes'
 import { TripLine } from './TripLine'
 
@@ -29,26 +28,27 @@ function TransferCard({
   // Els dos trens van a la cartera com dos bitllets: origen -> transbord i transbord -> destinació
   const save = useMutation({
     mutationFn: async () => {
+      // Els dos trens; si ja en tenies algun, es destaca igual (walletAfterSave)
+      const urls: string[] = []
       for (const [leg, from, to] of [
         [first, origin, option.transfer],
         [second, option.transfer, destination],
       ] as const) {
-        try {
-          await addTicket({
+        urls.push(
+          await walletAfterSave({
             trip_id: leg.trip_id,
             origin_stop_id: from.stop_id,
             destination_stop_id: to.stop_id,
             service_date: leg.service_date,
             source: 'manual',
-          })
-        } catch (error) {
-          if (!(error instanceof ApiError && error.status === 409)) throw error // 409: ja el tenies
-        }
+          }),
+        )
       }
+      return urls[0] // la cartera s'obre amb el primer tren destacat
     },
-    onSuccess: () => {
+    onSuccess: (url) => {
       void queryClient.invalidateQueries({ queryKey: ['tickets'] })
-      navigate('/cartera')
+      navigate(url)
     },
   })
 
