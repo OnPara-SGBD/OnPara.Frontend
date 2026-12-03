@@ -1590,6 +1590,16 @@ export interface components {
             /** Lon */
             lon?: number | null;
             /**
+             * Heading
+             * @description Cap on va el tren, en graus (0 = nord, 90 = est)
+             */
+            heading?: number | null;
+            /**
+             * Stop Status
+             * @description Aturat a la propera parada, arribant-hi o en camí (Renfe)
+             */
+            stop_status?: ("aturat" | "arribant" | "en_cami") | null;
+            /**
              * Updated At
              * @description Quan va arribar la dada de Renfe (ISO 8601, UTC)
              */

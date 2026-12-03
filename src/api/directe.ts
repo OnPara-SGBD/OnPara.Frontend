@@ -41,6 +41,8 @@ export function trainFromLive(raw: Record<string, string>): TrainState | null {
     next_stop_name: raw.next_stop_name || null,
     lat: num(raw.lat),
     lon: num(raw.lon),
+    heading: num(raw.heading),
+    stop_status: (raw.stop_status || null) as TrainState['stop_status'],
     updated_at: raw.updated_at || null,
     age_s: null,
   }
@@ -93,6 +95,17 @@ export function lineSummaries(trains: TrainState[]): LineSummary[] {
   }
   // Les que van pitjor primer
   return [...byRoute.values()].sort((a, b) => b.late - a.late || b.worst - a.worst || a.route.localeCompare(b.route))
+}
+
+/**
+ * "Propera parada: Blanes" o "Aturat a l'estació · propera: Blanes".
+ * stop_status és el current_status de Renfe; només "aturat" és fiable de veritat (mirant el feed,
+ * els altres dos estats no distingeixen bé si el tren just surt o ja és a mig camí).
+ */
+export function whereLabel(train: Pick<TrainState, 'stop_status' | 'next_stop_name'>): string {
+  const stop = train.next_stop_name
+  if (train.stop_status === 'aturat') return stop ? `Aturat a l'estació · propera: ${stop}` : "Aturat a l'estació"
+  return stop ? `Propera parada: ${stop}` : 'En ruta'
 }
 
 /** "fa 20 s", "fa 3 min" (RF-15) a partir de l'hora de la dada de Renfe. */

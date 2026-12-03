@@ -545,3 +545,91 @@
   color: var(--accent) !important;
   font-weight: 700;
 }
+
+/* --- Direcció i moviment del tren ---------------------------------------------------- */
+
+/* La bombolla al centre d'una caixa de 40 px; la fletxa gira al voltant del centre */
+.train-marker {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+}
+
+.train-marker--static {
+  flex: none;
+  width: 34px;
+  height: 34px;
+}
+
+.train-dir {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff) drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+}
+
+/* El triangle a la vora de dalt; amb el rotate de .train-dir apunta cap on va el tren */
+.train-dir::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 14px;
+  height: 9px;
+  margin-left: -7px;
+  background: var(--line);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.train-marker--static .train-dir::before {
+  top: -2px;
+}
+
+/* La fletxa petita dins l'etiqueta de prop */
+.pin-arrow {
+  display: inline-flex;
+  margin-left: 1px;
+}
+
+.pin-arrow__svg {
+  display: block;
+  width: 12px;
+  height: 12px;
+}
+
+/* Quan el tren rep una posició nova: un anell del color "en directe" que s'eixampla i s'esvaeix.
+   Va al mateix element de Leaflet (que du la classe train-moving), així no cal tocar l'etiqueta. */
+.train-moving::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  border: 3px solid var(--live);
+  animation: train-pulse 1.1s ease-out 2;
+  pointer-events: none;
+}
+
+.train-moving:has(.train-marker)::after {
+  inset: 8px;
+}
+
+@keyframes train-pulse {
+  from {
+    transform: scale(0.8);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.9);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .train-moving::after {
+    animation: none;
+    opacity: 0;
+  }
+}

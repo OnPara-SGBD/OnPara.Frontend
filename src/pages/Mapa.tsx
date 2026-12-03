@@ -18,6 +18,7 @@ import {
   type DelayTone,
   type MapLine,
   type TrainState,
+  whereLabel,
 } from '../api/directe'
 import { MAP_TRAINS_KEY, useMapLive } from '../hooks/useMapLive'
 
@@ -25,41 +26,58 @@ const CATALUNYA: [number, number] = [41.7, 1.9]
 const LIST_LIMIT = 60
 
 // --- Cada tren al mapa: un símbol de tren ---------------------------------------------------
-// De lluny (tot Catalunya): una bombolla del color de la línia amb un tren a dins i un anell del
-// color del retard. A Barcelona n'hi ha molts junts i una etiqueta amb text no es llegiria.
-// De prop (zoom 10 o més) o el tren triat: [🚆 R4 | +12], la línia amb el seu color i els
-// minuts de retard amb el color del retard (RF-31: el número sempre, no només el color).
+// De lluny (tot Catalunya): una bombolla del color de la línia amb un tren a dins, un anell del
+// color del retard i una fletxa a la vora que apunta cap on va (el camp heading que calcula el
+// worker live). A Barcelona n'hi ha molts junts i una etiqueta amb text no es llegiria.
+// De prop (zoom 10 o més) o el tren triat: [🚆 R4 ↗ | +12], la línia amb el seu color, la fletxa
+// i els minuts de retard amb el color del retard (RF-31: el número sempre, no només el color).
 const DETAIL_ZOOM = 10
 const TRAIN_SVG =
   '<svg class="train-glyph" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" ' +
   'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">' +
   '<rect x="5" y="2.5" width="14" height="14.5" rx="3.5"/><path d="M5 10h14"/>' +
   '<path d="M9 13.6h.01M15 13.6h.01"/><path d="M8.5 21.5l2-4.5M15.5 21.5l-2-4.5"/></svg>'
+const ARROW_SVG =
+  '<svg class="pin-arrow__svg" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" ' +
+  'stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20V4M5 11l7-7 7 7"/></svg>'
 
 const icons = new Map<string, L.DivIcon>()
-function trainIcon(route: string, color: string, delay: string, tone: DelayTone, selected: boolean, detailed: boolean): L.DivIcon {
-  const key = [route, color, delay, tone, selected, detailed].join('|')
+function trainIcon(
+  route: string,
+  color: string,
+  delay: string,
+  tone: DelayTone,
+  heading: number | null,
+  selected: boolean,
+  detailed: boolean,
+): L.DivIcon {
+  // La fletxa es guarda de 10 en 10 graus: prou precís i no es creen centenars d'icones
+  const deg = heading === null ? null : Math.round(heading / 10) * 10
+  const key = [route, color, delay, tone, deg, selected, detailed].join('|')
   let icon = icons.get(key)
   if (!icon) {
+    const ink = textOn(color)
     icon = detailed || selected
       ? L.divIcon({
           className: 'train-pin-wrap',
           html:
             `<span class="train-pin${selected ? ' train-pin--selected' : ''}">` +
-            `<b style="background:${color};color:${textOn(color)}">${TRAIN_SVG}${route}</b>` +
-            `<i class="train-pin__delay train-pin__delay--${tone}">${delay}</i></span>`,
-          iconSize: [80, 24],
-          iconAnchor: [40, 12],
+            `<b style="background:${color};color:${ink}">${TRAIN_SVG}${route}` +
+            (deg === null ? '' : `<span class="pin-arrow" style="transform:rotate(${deg}deg)">${ARROW_SVG}</span>`) +
+            `</b><i class="train-pin__delay train-pin__delay--${tone}">${delay}</i></span>`,
+          iconSize: [96, 24],
+          iconAnchor: [48, 12],
           popupAnchor: [0, -13],
         })
       : L.divIcon({
           className: 'train-pin-wrap',
           html:
-            `<span class="train-dot train-dot--${tone}" style="background:${color};color:${textOn(color)}">` +
-            `${TRAIN_SVG}</span>`,
-          iconSize: [24, 24],
-          iconAnchor: [12, 12],
-          popupAnchor: [0, -12],
+            `<span class="train-marker" style="--line:${color}">` +
+            (deg === null ? '' : `<span class="train-dir" style="transform:rotate(${deg}deg)"></span>`) +
+            `<span class="train-dot train-dot--${tone}" style="background:${color};color:${ink}">${TRAIN_SVG}</span></span>`,
+          iconSize: [40, 40],
+          iconAnchor: [20, 20],
+          popupAnchor: [0, -14],
         })
     icons.set(key, icon)
   }
@@ -67,10 +85,11 @@ function trainIcon(route: string, color: string, delay: string, tone: DelayTone,
 }
 
 // --- Els trens es desplacen, no salten ------------------------------------------------------
-// Renfe dona una posició nova cada 30 s. En lloc de fer saltar el marcador, es fa lliscar fins
-// a la posició nova en 1,5 s: així es veu que el tren avança. (Si la pestanya no és visible,
-// el navegador atura requestAnimationFrame i el tren va directe a la posició final.)
+// Renfe dona una posició nova cada 20-30 s. En lloc de fer saltar el marcador, es fa lliscar fins
+// a la posició nova en 1,5 s i fa un pols: així es veu quin tren s'acaba de moure.
+// (Si la pestanya no és visible, el tren va directe a la posició final.)
 const GLIDE_MS = 1500
+const PULSE_MS = 2200
 function useGlide(marker: RefObject<L.Marker | null>, lat: number, lon: number) {
   useEffect(() => {
     const m = marker.current
@@ -82,6 +101,9 @@ function useGlide(marker: RefObject<L.Marker | null>, lat: number, lon: number) 
       m.setLatLng(end)
       return
     }
+    const el = m.getElement()
+    el?.classList.add('train-moving')
+    const pulse = window.setTimeout(() => el?.classList.remove('train-moving'), PULSE_MS)
     const t0 = performance.now()
     const anim = { frame: 0 }
     const step = (t: number) => {
@@ -91,7 +113,11 @@ function useGlide(marker: RefObject<L.Marker | null>, lat: number, lon: number) 
       if (k < 1) anim.frame = requestAnimationFrame(step)
     }
     anim.frame = requestAnimationFrame(step)
-    return () => cancelAnimationFrame(anim.frame)
+    return () => {
+      cancelAnimationFrame(anim.frame)
+      window.clearTimeout(pulse)
+      el?.classList.remove('train-moving')
+    }
   }, [marker, lat, lon])
 }
 
@@ -203,8 +229,9 @@ export function MapaPage() {
               : `${allTrains.length} trens circulant · ${connected ? 'en directe' : 'reconnectant…'}`}
           </p>
           <p className="mapa__help">
-            Cada <b>símbol de tren</b> és un tren que circula ara, amb <b>la seva línia</b> i <b>els minuts de retard</b> que diu Renfe.
-            Avança sol cada 30 s amb la posició que publica Renfe. Toca'n un de la llista per trobar-lo al mapa.
+            Cada <b>símbol de tren</b> és un tren que circula ara: <b>la seva línia</b>, <b>els minuts de retard</b> que
+            diu Renfe i una <b>fletxa cap on va</b>. Quan Renfe en dona la posició nova, el tren avança i fa un pols.
+            Toca'n un de la llista per trobar-lo al mapa.
           </p>
         </header>
 
@@ -285,7 +312,7 @@ export function MapaPage() {
                       <span className="train-row__dest">
                         <ArrowRight size={13} aria-hidden="true" /> {train.headsign ?? 'Destinació desconeguda'}
                       </span>
-                      <span className="train-row__next">{train.next_stop_name ? `Propera: ${train.next_stop_name}` : 'En ruta'}</span>
+                      <span className="train-row__next">{whereLabel(train)}</span>
                     </span>
                     <span className={`delay-chip delay-chip--${badge.tone}`}>{badge.minutes === null ? '?' : `${badge.text}′`}</span>
                   </button>
@@ -332,6 +359,7 @@ export function MapaPage() {
                   color,
                   badge.minutes === null ? '?' : badge.text,
                   badge.tone,
+                  train.heading ?? null,
                   focused?.trip_id === train.trip_id,
                   zoom >= DETAIL_ZOOM,
                 )}
@@ -350,7 +378,7 @@ export function MapaPage() {
                       <span className="train-popup__dest">→ {train.headsign ?? 'Destinació desconeguda'}</span>
                     </span>
                     <strong className={`train-popup__delay train-popup__delay--${badge.tone}`}>{delaySentence(badge.minutes)}</strong>
-                    {train.next_stop_name && <span>Propera parada: {train.next_stop_name}</span>}
+                    {train.next_stop_name && <span>{whereLabel(train)}</span>}
                     {train.updated_at && <span className="train-popup__age">Dada de Renfe {ageLabel(train.updated_at, now)}</span>}
                     <Link to={`/tren/${encodeURIComponent(train.trip_id)}`} className="train-popup__link">
                       Parades i reports del tren <ArrowRight size={14} aria-hidden="true" />
@@ -377,12 +405,16 @@ export function MapaPage() {
           </li>
           <li className="mapa-legend__how">
             <span
-              className="train-dot train-dot--mid train-dot--static"
-              style={{ background: '#F7A30D', color: textOn('#F7A30D') }}
+              className="train-marker train-marker--static"
+              style={{ ['--line' as string]: '#F7A30D' }}
               aria-hidden="true"
-              dangerouslySetInnerHTML={{ __html: TRAIN_SVG }}
+              dangerouslySetInnerHTML={{
+                __html:
+                  '<span class="train-dir" style="transform:rotate(45deg)"></span>' +
+                  `<span class="train-dot train-dot--mid" style="background:#F7A30D;color:${textOn('#F7A30D')}">${TRAIN_SVG}</span>`,
+              }}
             />
-            De lluny: el color de dins és la línia i l'anell, el retard. Apropa't per veure'n els minuts
+            De lluny: dins, el color de la línia; l'anell, el retard; la fletxa, cap on va. Fa un pols quan es mou
           </li>
           <li>
             <i className="legend-dot legend-dot--ok" /> Menys de 3 min

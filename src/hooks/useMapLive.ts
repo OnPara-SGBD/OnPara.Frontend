@@ -42,8 +42,17 @@ export function useMapLive(): boolean {
           // Un tren cancel·lat o que ja ha acabat surt del mapa, com a trains:geo
           if (updated.status === 'cancellat' || updated.status === 'finalitzat') return others
           if (updated.lat == null || updated.lon == null) return old ?? []
-          // La destinació i el color són de l'horari, no del directe: es conserven els que ja hi havia
-          return [...others, { ...updated, headsign: previous?.headsign ?? null, route_color: previous?.route_color ?? null }]
+          // La destinació i el color són de l'horari, no del directe: es conserven els que ja hi havia.
+          // La direcció també, si aquesta volta no n'ha portat cap (tren aturat a l'estació).
+          return [
+            ...others,
+            {
+              ...updated,
+              headsign: previous?.headsign ?? null,
+              route_color: previous?.route_color ?? null,
+              heading: updated.heading ?? previous?.heading ?? null,
+            },
+          ]
         })
       }
       socket.onclose = () => {
