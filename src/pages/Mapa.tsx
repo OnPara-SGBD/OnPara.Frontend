@@ -29,7 +29,9 @@ import {
   getTrainPath,
   isWaiting,
   lineSummaries,
+  normalize,
   textOn,
+  trainMatches,
   type DelayTone,
   type MapLine,
   type MapStation,
@@ -37,6 +39,7 @@ import {
   type TrainState,
   whereLabel,
 } from '../api/directe'
+import { MapSearch } from '../components/MapSearch'
 import { StationArrivals } from '../components/StationArrivals'
 import { TrainPathCard } from '../components/TrainPathCard'
 import { MAP_TRAINS_KEY, useMapLive } from '../hooks/useMapLive'
@@ -444,7 +447,10 @@ export function MapaPage() {
   const route = params.get('linia')
   const stationId = params.get('estacio')
   const pathTrip = params.get('tren')
-  const [onlyLate, setOnlyLate] = useState(false)
+  // Buscador i filtres: el text filtra la llista i el mapa mentre s'escriu
+  const [query, setQuery] = useState('')
+  const [minDelay, setMinDelay] = useState<0 | 3 | 10>(0)
+  const [motion, setMotion] = useState<'tots' | 'marxa' | 'aturats'>('tots')
   const [showWaiting, setShowWaiting] = useState(false)
   const [focused, setFocused] = useState<TrainState | null>(null)
   const [followPath, setFollowPath] = useState(true)
@@ -491,13 +497,22 @@ export function MapaPage() {
   const summaries = useMemo(() => lineSummaries(running), [running])
   const summary = summaries.find((s) => s.route === route)
 
+  const q = normalize(query)
   const shown = useMemo(
     () =>
       (showWaiting ? allTrains : allTrains.filter((t) => !waitingIds.has(t.trip_id) || t.trip_id === pathTrip))
         .filter((t) => !route || t.route === route || t.trip_id === pathTrip)
-        .filter((t) => !onlyLate || (delayBadge(t.delay_s).minutes ?? 0) >= 3 || t.trip_id === pathTrip),
-    [allTrains, waitingIds, showWaiting, route, onlyLate, pathTrip],
+        .filter((t) => minDelay === 0 || (delayBadge(t.delay_s).minutes ?? 0) >= minDelay || t.trip_id === pathTrip)
+        .filter(
+          (t) =>
+            motion === 'tots' ||
+            t.trip_id === pathTrip ||
+            (motion === 'aturats') === (t.stop_status === 'aturat' || waitingIds.has(t.trip_id)),
+        )
+        .filter((t) => trainMatches(t, q) || t.trip_id === pathTrip),
+    [allTrains, waitingIds, showWaiting, route, minDelay, motion, q, pathTrip],
   )
+  const filtering = minDelay > 0 || motion !== 'tots' || q !== '' || route !== null
   const list = useMemo(() => [...shown].sort((a, b) => (b.delay_s ?? 0) - (a.delay_s ?? 0)).slice(0, LIST_LIMIT), [shown])
   const pathTrain = allTrains.find((t) => t.trip_id === pathTrip)
 
@@ -587,6 +602,19 @@ export function MapaPage() {
 
         {trainsQuery.isError && <p className="form-error">No s'han pogut carregar els trens. Es tornarà a provar sol.</p>}
 
+        <MapSearch
+          value={query}
+          onChange={setQuery}
+          stations={stations}
+          trains={running}
+          routes={routes}
+          lineColor={lineColor}
+          onStation={onChooseStation}
+          onLine={(r) => chooseLine(r)}
+          onTrain={(train) => focusTrain(train)}
+        />
+
+
         {pathTrip && path && (
           <TrainPathCard
             path={path}
@@ -636,11 +664,32 @@ export function MapaPage() {
               )
             })}
           </div>
-          <label className="switch">
-            <input type="checkbox" checked={onlyLate} onChange={(e) => setOnlyLate(e.target.checked)} />
-            <span className="switch__track" aria-hidden="true" />
-            Només els que porten retard (3 min o més)
-          </label>
+          <div className="seg-row">
+            <span className="seg-row__label">Retard</span>
+            <div className="seg" role="group" aria-label="Filtrar pel retard">
+              {([0, 3, 10] as const).map((m) => (
+                <button key={m} type="button" aria-pressed={minDelay === m} onClick={() => setMinDelay(m)}>
+                  {m === 0 ? 'Tots' : `${m}+ min`}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="seg-row">
+            <span className="seg-row__label">Estat</span>
+            <div className="seg" role="group" aria-label="Filtrar per si el tren es mou">
+              {(
+                [
+                  ['tots', 'Tots'],
+                  ['marxa', 'En marxa'],
+                  ['aturats', 'Aturats a l’estació'],
+                ] as const
+              ).map(([key, label]) => (
+                <button key={key} type="button" aria-pressed={motion === key} onClick={() => setMotion(key)}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           {waitingCount > 0 && (
             <label className="switch">
               <input type="checkbox" checked={showWaiting} onChange={(e) => setShowWaiting(e.target.checked)} />
@@ -675,6 +724,20 @@ export function MapaPage() {
         <div className="train-list">
           <p className="train-list__label">
             {shown.length === 0 ? 'Cap tren' : `${shown.length} ${shown.length === 1 ? 'tren' : 'trens'}`}, del més endarrerit al més puntual
+            {filtering && (
+              <button
+                type="button"
+                className="train-list__reset"
+                onClick={() => {
+                  setQuery('')
+                  setMinDelay(0)
+                  setMotion('tots')
+                  chooseLine(null)
+                }}
+              >
+                Treure els filtres
+              </button>
+            )}
           </p>
           <ul>
             {list.map((train) => (

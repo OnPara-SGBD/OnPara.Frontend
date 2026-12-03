@@ -91,7 +91,9 @@
 }
 
 @media (max-width: 959px) {
-  .mapa__head {
+  /* Al mòbil, el títol i el buscador van abans del mapa */
+  .mapa__head,
+  .map-search {
     order: -2;
   }
 
@@ -969,4 +971,176 @@
   border-radius: 50%;
   border: 2px solid var(--ink);
   background: #ffffff;
+}
+
+/* --- Buscador del mapa ----------------------------------------------------------- */
+
+.map-search {
+  position: relative;
+  z-index: 1001; /* la llista de resultats, per sobre del mapa al mòbil */
+}
+
+.map-search__box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: var(--shadow-sm);
+}
+
+.map-search__box:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.map-search__box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+}
+
+.map-search__box input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.map-search__clear {
+  display: inline-flex;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.map-search__list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.map-search__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.map-search__item--active {
+  background: var(--bg);
+}
+
+.map-search__icon {
+  flex: none;
+  color: var(--muted);
+}
+
+.map-search__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.map-search__text b {
+  font-size: 14px;
+}
+
+.map-search__text small {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.map-search__lines {
+  display: flex;
+  gap: 3px;
+  flex: none;
+}
+
+.map-search__empty {
+  padding: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Filtres de retard i d'estat: botons segmentats */
+.seg-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.seg-row__label {
+  min-width: 46px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.seg button {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--ink-2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.seg button[aria-pressed='true'] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+
+.train-list__reset {
+  margin-left: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 800;
+  text-transform: none;
+  letter-spacing: 0;
+  cursor: pointer;
 }

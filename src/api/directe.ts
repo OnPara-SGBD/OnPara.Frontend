@@ -145,3 +145,29 @@ export function ageLabel(updatedAt: string | null | undefined, now = Date.now())
   const minutes = Math.floor(seconds / 60)
   return minutes < 60 ? `fa ${minutes} min` : `fa ${Math.floor(minutes / 60)} h`
 }
+
+// --- Buscador del mapa ------------------------------------------------------------
+
+/** Sense accents ni majúscules: "Maçanet" -> "macanet". */
+export function normalize(text: string): string {
+  return text
+    .normalize('NFKD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/·/g, '')
+    .toLowerCase()
+    .trim()
+}
+
+/** El número del tren que fa servir Renfe: 5136J15816R11 -> 15816. */
+export function trainNumber(tripId: string): string | null {
+  return /^\d{4}[A-Z](\d+)[A-Z]/.exec(tripId)?.[1] ?? null
+}
+
+/** Si un tren coincideix amb el text del buscador (ja normalitzat). */
+export function trainMatches(train: TrainState, q: string): boolean {
+  if (!q) return true
+  return [train.route, train.headsign, train.next_stop_name, trainNumber(train.trip_id)]
+    .filter(Boolean)
+    .some((field) => normalize(String(field)).includes(q))
+}
+
