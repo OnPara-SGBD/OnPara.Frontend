@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
-import { markIntroSeen } from '../lib/intro'
 import '../styles/intro.css'
 
 // Bloc 4 · Entrada a l'app: un tren arriba des del fons de la via, omple la pantalla
 // i s'obre com unes portes per ensenyar la pantalla d'entrar.
 //
-// Tot és CSS (transform i opacity) perquè vagi fluid al mòbil. Es veu una vegada per
-// sessió del navegador, i mai si el sistema té activat "reduir el moviment".
+// Tot és CSS (transform i opacity) perquè vagi fluid al mòbil. Es veu cada vegada que
+// s'obre la pantalla d'entrar, i mai si el sistema té activat "reduir el moviment".
 
 const TOTAL_MS = 3500 // ha de coincidir amb intro.css (arribada 2,5 s + portes 0,7 s + marge)
 const LEAVE_MS = 260
@@ -27,7 +26,6 @@ export function TrainIntro({ onDone }: { onDone: () => void }) {
   }, [])
 
   useEffect(() => {
-    markIntroSeen()
     const timer = window.setTimeout(() => done.current(), TOTAL_MS)
     const onKey = (event: KeyboardEvent) => {
       if (['Escape', 'Enter', ' '].includes(event.key)) skip()

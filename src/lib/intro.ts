@@ -1,21 +1,11 @@
 // Bloc 4 · Si s'ha de mostrar l'animació d'entrada (components/TrainIntro.tsx):
-// una vegada per sessió del navegador, i mai amb "reduir el moviment" activat.
-
-const SEEN_KEY = 'onpara.intro'
+// cada vegada que s'arriba a la pantalla d'entrar (en obrir o recarregar la web i en
+// sortir del compte), però mai amb "reduir el moviment" activat al sistema.
 
 export function shouldPlayIntro(): boolean {
   try {
-    if (sessionStorage.getItem(SEEN_KEY)) return false
+    return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
   } catch {
-    // sense sessionStorage (navegació privada estricta): es mostra igualment
-  }
-  return !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
-
-export function markIntroSeen(): void {
-  try {
-    sessionStorage.setItem(SEEN_KEY, '1')
-  } catch {
-    // no passa res si no es pot recordar
+    return true
   }
 }

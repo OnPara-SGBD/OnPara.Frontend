@@ -21,7 +21,7 @@ const errorText = (error: unknown) =>
   error instanceof ApiError ? error.message : "No s'ha pogut connectar amb el servidor."
 
 // Bloc 4 · Pantalla d'entrada (RF-01, RF-02). Sense sessió, totes les pantalles porten aquí.
-// La primera vegada de cada sessió del navegador hi arriba el tren (TrainIntro).
+// Cada vegada que s'hi arriba (obrir o recarregar la web, sortir del compte) hi arriba el tren (TrainIntro).
 export function LoginPage() {
   const location = useLocation()
   const { user, signIn } = useSession()
