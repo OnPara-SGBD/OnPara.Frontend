@@ -12,6 +12,11 @@ import { mapSocketUrl, trainFromLive, type TrainState } from '../api/directe'
 
 export const MAP_TRAINS_KEY = ['map-trains']
 
+// Renfe dona les dades de tots els trens alhora cada 20-30 s: el worker en publica un centenar
+// de missatges en un instant. Si cadascun redibuixés el mapa, serien cent redibuixos seguits i el
+// mapa s'encallaria. Es van guardant i s'apliquen tots junts com a molt cada 400 ms.
+const FLUSH_MS = 400
+
 export function useMapLive(): boolean {
   const queryClient = useQueryClient()
   const [connected, setConnected] = useState(false)
@@ -20,6 +25,38 @@ export function useMapLive(): boolean {
     let closed = false
     let socket: WebSocket | null = null
     let retryTimer: number | undefined
+    let flushTimer: number | undefined
+    const pending = new Map<string, TrainState>()
+
+    const flush = () => {
+      flushTimer = undefined
+      if (pending.size === 0) return
+      const updates = [...pending.values()]
+      pending.clear()
+      queryClient.setQueryData<TrainState[]>(MAP_TRAINS_KEY, (old) => {
+        // Els trens que no canvien conserven el mateix objecte: així el mapa només redibuixa els que sí
+        const byId = new Map((old ?? []).map((t) => [t.trip_id, t]))
+        for (const updated of updates) {
+          const previous = byId.get(updated.trip_id)
+          // Un tren cancel·lat o que ja ha acabat surt del mapa, com a trains:geo
+          if (updated.status === 'cancellat' || updated.status === 'finalitzat') {
+            byId.delete(updated.trip_id)
+            continue
+          }
+          if (updated.lat == null || updated.lon == null) continue
+          // La destinació, el color i l'hora de sortida són de l'horari, no del directe: es conserven.
+          // La direcció també, si aquesta volta no n'ha portat cap (tren aturat a l'estació).
+          byId.set(updated.trip_id, {
+            ...updated,
+            headsign: previous?.headsign ?? null,
+            route_color: previous?.route_color ?? null,
+            departure_at: previous?.departure_at ?? null,
+            heading: updated.heading ?? previous?.heading ?? null,
+          })
+        }
+        return [...byId.values()]
+      })
+    }
 
     const connect = () => {
       socket = new WebSocket(mapSocketUrl())
@@ -35,26 +72,8 @@ export function useMapLive(): boolean {
           return // missatge que no és JSON
         }
         if (!train) return
-        const updated = train
-        queryClient.setQueryData<TrainState[]>(MAP_TRAINS_KEY, (old) => {
-          const previous = old?.find((t) => t.trip_id === updated.trip_id)
-          const others = (old ?? []).filter((t) => t.trip_id !== updated.trip_id)
-          // Un tren cancel·lat o que ja ha acabat surt del mapa, com a trains:geo
-          if (updated.status === 'cancellat' || updated.status === 'finalitzat') return others
-          if (updated.lat == null || updated.lon == null) return old ?? []
-          // La destinació i el color són de l'horari, no del directe: es conserven els que ja hi havia.
-          // La direcció també, si aquesta volta no n'ha portat cap (tren aturat a l'estació).
-          return [
-            ...others,
-            {
-              ...updated,
-              headsign: previous?.headsign ?? null,
-              route_color: previous?.route_color ?? null,
-              heading: updated.heading ?? previous?.heading ?? null,
-              departure_at: previous?.departure_at ?? null,
-            },
-          ]
-        })
+        pending.set(train.trip_id, train)
+        if (flushTimer === undefined) flushTimer = window.setTimeout(flush, FLUSH_MS)
       }
       socket.onclose = () => {
         if (closed) return
@@ -69,6 +88,7 @@ export function useMapLive(): boolean {
       closed = true
       setConnected(false)
       if (retryTimer !== undefined) window.clearTimeout(retryTimer)
+      if (flushTimer !== undefined) window.clearTimeout(flushTimer)
       socket?.close()
     }
   }, [queryClient])

@@ -567,11 +567,25 @@
   height: 34px;
 }
 
+/* Sense filter: drop-shadow (car de pintar amb 100 trens movent-se): la vora blanca és un
+   segon triangle més gran darrere (::after) */
 .train-dir {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  filter: drop-shadow(0 0 1px #ffffff) drop-shadow(0 0 1px #ffffff) drop-shadow(0 1px 2px rgb(0 0 0 / 0.45));
+}
+
+.train-dir::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  z-index: -1;
+  width: 19px;
+  height: 13px;
+  margin-left: -9.5px;
+  background: #ffffff;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
 }
 
 /* El triangle a la vora de dalt; amb el rotate de .train-dir apunta cap on va el tren */
@@ -589,6 +603,10 @@
 
 .train-marker--static .train-dir::before {
   top: -2px;
+}
+
+.train-marker--static .train-dir::after {
+  top: -4px;
 }
 
 /* La fletxa petita dins l'etiqueta de prop */
@@ -641,8 +659,7 @@
 /* Renfe els posa al mapa fins a una hora abans de sortir: es veuen apagats i sense fletxa */
 .train-marker--waiting,
 .train-pin--waiting {
-  opacity: 0.5;
-  filter: grayscale(0.6);
+  opacity: 0.45;
 }
 
 /* --- Targetes del panell: estació i trajecte --------------------------------------- */
