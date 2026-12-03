@@ -705,7 +705,9 @@ export function MapaPage() {
                 Línia {route}
               </p>
               <p className="subtitle">
-                {summary
+                {trainsQuery.isPending
+                  ? 'Carregant els trens…'
+                  : summary
                   ? `${summary.trains} trens circulant · ${summary.late} amb retard${summary.worst > 0 ? ` · el més endarrerit, +${summary.worst} min` : ''}`
                   : 'Ara mateix no hi circula cap tren.'}
               </p>
