@@ -95,8 +95,11 @@
     order: -2;
   }
 
+  /* minmax(0, 1fr): sense això, una fila llarga (una parada, una estació) eixamplava la columna
+     més enllà de la pantalla */
   .mapa {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .mapa__panel {
@@ -632,4 +635,321 @@
     animation: none;
     opacity: 0;
   }
+}
+
+/* --- Trens que encara esperen a l'origen ------------------------------------------- */
+/* Renfe els posa al mapa fins a una hora abans de sortir: es veuen apagats i sense fletxa */
+.train-marker--waiting,
+.train-pin--waiting {
+  opacity: 0.5;
+  filter: grayscale(0.6);
+}
+
+/* --- Targetes del panell: estació i trajecte --------------------------------------- */
+
+.map-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  scroll-margin-top: 12px;
+}
+
+.map-card__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.map-card__kicker {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.map-card__title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: 18px;
+  line-height: 1.25;
+}
+
+.map-card__lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 6px 0 0;
+}
+
+.line-chip--small {
+  min-width: 28px;
+  height: 18px;
+  font-size: 11px;
+}
+
+.map-card__state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink-2, var(--ink));
+}
+
+.map-card__note {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--delay-mid-soft);
+  color: var(--ink-2);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.map-card__label {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.map-card__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* Propers trens d'una estació */
+.arrivals {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arrival {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.arrival:hover {
+  background: var(--bg);
+}
+
+.arrival--active {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.arrival--cancelled .arrival__dest {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.arrival__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.arrival__dest {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.3;
+}
+
+.arrival__from {
+  display: block;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.arrival__when {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 15px;
+  text-align: right;
+}
+
+.arrival__cancel {
+  color: var(--delay-high);
+}
+
+.arrival__times {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.arrival__times i {
+  font-style: normal;
+}
+
+/* Les parades del trajecte: una línia vertical del color de la línia, en gris el tros fet */
+.path-stops {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+
+.path-stop {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 30px;
+  padding-left: 4px;
+  font-size: 14px;
+}
+
+.path-stop::before {
+  content: '';
+  position: absolute;
+  left: 10px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--line);
+}
+
+.path-stop:first-child::before {
+  top: 50%;
+}
+
+.path-stop:last-child::before {
+  bottom: 50%;
+}
+
+.path-stop--passed::before {
+  background: #c5c8ce;
+}
+
+.path-stop__dot {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  background: #ffffff;
+}
+
+.path-stop--passed .path-stop__dot {
+  border-color: #c5c8ce;
+}
+
+.path-stop--next .path-stop__dot {
+  background: var(--line);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--line) 25%, transparent);
+}
+
+.path-stop__name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.path-stop--passed .path-stop__name,
+.path-stop--passed .path-stop__time {
+  color: var(--muted);
+}
+
+.path-stop--next .path-stop__name {
+  font-weight: 800;
+}
+
+.path-stop__tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.path-stop__time {
+  flex: none;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
+.path-stop__time s,
+.arrival__times s {
+  opacity: 0.6;
+}
+
+/* El nom d'una estació al mapa */
+.stop-tip {
+  padding: 2px 6px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.train-popup__path {
+  margin-top: 6px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.legend-station {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: #ffffff;
 }

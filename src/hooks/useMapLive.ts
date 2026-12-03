@@ -51,6 +51,7 @@ export function useMapLive(): boolean {
               headsign: previous?.headsign ?? null,
               route_color: previous?.route_color ?? null,
               heading: updated.heading ?? previous?.heading ?? null,
+              departure_at: previous?.departure_at ?? null,
             },
           ]
         })

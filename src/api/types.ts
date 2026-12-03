@@ -72,6 +72,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/map/stations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Estacions de Rodalies per al mapa (RF-30) */
+        get: operations["map_stations_map_stations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/map/stations/{stop_id}/arrivals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Propers trens que passaran per una estació, amb el retard de Renfe (RF-11, RF-30) */
+        get: operations["station_arrivals_map_stations__stop_id__arrivals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/map/trains/{trip_id}/path": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trajecte d'un tren: el traçat de la via i les parades, amb les que ja ha fet (RF-30) */
+        get: operations["train_path_map_trains__trip_id__path_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/stations/near": {
         parameters: {
             query?: never;
@@ -662,6 +713,58 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ArrivalOut
+         * @description Un tren que passarà aviat per una estació.
+         */
+        ArrivalOut: {
+            /** Trip Id */
+            trip_id: string;
+            /** Route */
+            route: string;
+            /**
+             * Route Color
+             * @description Color oficial de la línia, amb #
+             */
+            route_color?: string | null;
+            /**
+             * Headsign
+             * @description Destinació del tren
+             */
+            headsign?: string | null;
+            /**
+             * Origin
+             * @description D'on surt el tren
+             */
+            origin?: string | null;
+            /**
+             * Scheduled
+             * @description Hora de l'horari a aquesta estació, HH:MM
+             */
+            scheduled: string;
+            /**
+             * Expected
+             * @description Hora prevista amb el retard de Renfe, HH:MM
+             */
+            expected?: string | null;
+            /** Delay S */
+            delay_s?: number | null;
+            /**
+             * Minutes
+             * @description Minuts que falten (0 = arriba ara)
+             */
+            minutes: number;
+            /**
+             * Status
+             * @description Sense valor: Renfe encara no en parla (no ha sortit)
+             */
+            status?: ("programat" | "en_curs" | "cancellat" | "finalitzat") | null;
+            /**
+             * Ends Here
+             * @description El tren acaba el recorregut en aquesta estació
+             */
+            ends_here: boolean;
+        };
         /** AuthProvidersOut */
         AuthProvidersOut: {
             /**
@@ -1045,6 +1148,25 @@ export interface components {
                 number
             ][][];
         };
+        /**
+         * MapStationOut
+         * @description Una estació al mapa (de l'índex idx:stations de Redis Search).
+         */
+        MapStationOut: {
+            /** Stop Id */
+            stop_id: string;
+            /** Name */
+            name: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /**
+             * Lines
+             * @description Línies que hi paren: R11, R2N...
+             */
+            lines: string[];
+        };
         /** ModerationReportOut */
         ModerationReportOut: {
             /** Id */
@@ -1128,6 +1250,25 @@ export interface components {
              * @example 08:05
              */
             departure: string | null;
+        };
+        /** PathStopOut */
+        PathStopOut: {
+            /** Stop Id */
+            stop_id: string;
+            /** Name */
+            name: string;
+            /** Lat */
+            lat: number;
+            /** Lon */
+            lon: number;
+            /** Scheduled */
+            scheduled: string;
+            /** Expected */
+            expected?: string | null;
+            /** Passed */
+            passed: boolean;
+            /** Is Next */
+            is_next: boolean;
         };
         /** ProfileOut */
         ProfileOut: {
@@ -1314,6 +1455,17 @@ export interface components {
              */
             token_type: "bearer";
             user: components["schemas"]["UserOut"];
+        };
+        /** StationArrivalsOut */
+        StationArrivalsOut: {
+            /** Stop Id */
+            stop_id: string;
+            /** Name */
+            name: string;
+            /** Lines */
+            lines: string[];
+            /** Arrivals */
+            arrivals: components["schemas"]["ArrivalOut"][];
         };
         /** StationNearOut */
         StationNearOut: {
@@ -1581,6 +1733,11 @@ export interface components {
              * @description Retard oficial en segons; negatiu si va avançat (RF-11)
              */
             delay_s?: number | null;
+            /**
+             * Departure At
+             * @description Quan surt de la primera parada (horari + retard). Si és més tard que ara, el tren encara espera a l'origen: Renfe ja el posa al mapa fins a una hora abans de sortir
+             */
+            departure_at?: string | null;
             /** Next Stop Id */
             next_stop_id?: string | null;
             /** Next Stop Name */
@@ -1609,6 +1766,34 @@ export interface components {
              * @description Fa quants segons de la dada (RF-15: "fa 20 s")
              */
             age_s?: number | null;
+        };
+        /**
+         * TrainPathOut
+         * @description El trajecte sencer d'un tren: el traçat de la via i les parades, amb les que ja ha fet.
+         */
+        TrainPathOut: {
+            /** Trip Id */
+            trip_id: string;
+            /** Route */
+            route: string;
+            /** Route Color */
+            route_color?: string | null;
+            /** Headsign */
+            headsign?: string | null;
+            /** Status */
+            status?: ("programat" | "en_curs" | "cancellat" | "finalitzat") | null;
+            /** Delay S */
+            delay_s?: number | null;
+            /**
+             * Shape
+             * @description Traçat de la via, punts [lat, lon]
+             */
+            shape: [
+                number,
+                number
+            ][];
+            /** Stops */
+            stops: components["schemas"]["PathStopOut"][];
         };
         /** TrainRankingOut */
         TrainRankingOut: {
@@ -1953,6 +2138,102 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MapLineOut"][];
+                };
+            };
+        };
+    };
+    map_stations_map_stations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MapStationOut"][];
+                };
+            };
+        };
+    };
+    station_arrivals_map_stations__stop_id__arrivals_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                stop_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StationArrivalsOut"];
+                };
+            };
+            /** @description No hi ha cap estació amb aquest stop_id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    train_path_map_trains__trip_id__path_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trip_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrainPathOut"];
+                };
+            };
+            /** @description Aquest tren no és a l'horari */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

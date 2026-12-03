@@ -4,11 +4,39 @@
 // - GET /map/trains: tots els trens que circulen, amb la posició (Redis: trains:geo)
 // - GET /map/lines: recorreguts de les línies (PostgreSQL, amb memòria cau a Redis)
 // - WebSocket /ws/map: cada canvi d'un tren, al moment (Redis Pub/Sub: trains:all)
+// - GET /map/stations: les estacions (Redis Search: idx:stations)
+// - GET /map/stations/{id}/arrivals: els propers trens d'una estació (horari + train:{trip_id})
+// - GET /map/trains/{id}/path: el trajecte d'un tren, amb les parades fetes i les que falten
 import { request } from './client'
 import type { components } from './types'
 
 export type TrainState = components['schemas']['TrainOut']
 export type MapLine = components['schemas']['MapLineOut']
+export type MapStation = components['schemas']['MapStationOut']
+export type StationArrivals = components['schemas']['StationArrivalsOut']
+export type Arrival = components['schemas']['ArrivalOut']
+export type TrainPath = components['schemas']['TrainPathOut']
+
+export const getMapStations = () => request<MapStation[]>('/map/stations')
+
+export const getStationArrivals = (stopId: string) =>
+  request<StationArrivals>(`/map/stations/${encodeURIComponent(stopId)}/arrivals`)
+
+export const getTrainPath = (tripId: string) => request<TrainPath>(`/map/trains/${encodeURIComponent(tripId)}/path`)
+
+/**
+ * Si el tren encara espera a l'origen. Renfe ja posa al mapa els trens fins a una hora abans
+ * de sortir, aturats a la primera estació: no circulen encara.
+ */
+export function isWaiting(train: Pick<TrainState, 'departure_at'>, now = Date.now()): boolean {
+  return !!train.departure_at && new Date(train.departure_at).getTime() > now
+}
+
+/** "19:18" d'una data ISO, en hora local. */
+export function clockOf(iso: string | null | undefined): string | null {
+  if (!iso) return null
+  return new Date(iso).toLocaleTimeString('ca-ES', { hour: '2-digit', minute: '2-digit' })
+}
 
 export const getTrain = (tripId: string) => request<TrainState>(`/trains/${encodeURIComponent(tripId)}`)
 
@@ -42,6 +70,7 @@ export function trainFromLive(raw: Record<string, string>): TrainState | null {
     lat: num(raw.lat),
     lon: num(raw.lon),
     heading: num(raw.heading),
+    departure_at: null, // és de l'horari: es manté la que ja es tenia (vegeu useMapLive)
     stop_status: (raw.stop_status || null) as TrainState['stop_status'],
     updated_at: raw.updated_at || null,
     age_s: null,
