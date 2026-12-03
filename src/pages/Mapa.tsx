@@ -25,7 +25,6 @@ import {
   delayBadge,
   getMapLines,
   getMapStations,
-  getMapTrains,
   getTrainPath,
   isWaiting,
   lineSummaries,
@@ -42,7 +41,7 @@ import {
 import { MapSearch } from '../components/MapSearch'
 import { StationArrivals } from '../components/StationArrivals'
 import { TrainPathCard } from '../components/TrainPathCard'
-import { MAP_TRAINS_KEY, useMapLive } from '../hooks/useMapLive'
+import { mapTrainsQuery, useMapLive } from '../hooks/useMapLive'
 
 const CATALUNYA: [number, number] = [41.7, 1.9]
 const LIST_LIMIT = 60
@@ -470,11 +469,7 @@ export function MapaPage() {
   // El WebSocket manté la llista al dia; per si de cas, es torna a demanar sencera cada minut
   // Sense age_s (canvia a cada petició): així React Query reaprofita els trens que no han canviat
   // (structural sharing) i la recàrrega de cada minut no torna a dibuixar tot el mapa.
-  const trainsQuery = useQuery({
-    queryKey: MAP_TRAINS_KEY,
-    queryFn: async () => (await getMapTrains()).map((t) => ({ ...t, age_s: null })),
-    refetchInterval: 60_000,
-  })
+  const trainsQuery = useQuery(mapTrainsQuery)
   const pathQuery = useQuery({
     queryKey: ['train-path', pathTrip],
     queryFn: () => getTrainPath(pathTrip ?? ''),

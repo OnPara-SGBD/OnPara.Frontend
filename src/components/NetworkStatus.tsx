@@ -1,25 +1,34 @@
 import { useQuery } from '@tanstack/react-query'
 import { ChevronRight, Radio } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 
-import { delayBadge, getMapTrains, lineSummaries, punctualityTone, textOn } from '../api/directe'
-import { MAP_TRAINS_KEY } from '../hooks/useMapLive'
+import { delayBadge, isWaiting, lineSummaries, punctualityTone, textOn } from '../api/directe'
+import { mapTrainsQuery } from '../hooks/useMapLive'
 
 /**
  * Bloc 1 · "Ara a Rodalies": l'estat de tota la xarxa en directe, a l'Inici.
  *
  * Fa que l'Inici sempre digui alguna cosa útil, encara que l'usuari no tingui cap tren avui:
  * quants trens circulen, quants van puntuals i quines línies van pitjor. Llegeix el mateix
- * que el mapa (GET /map/trains: trains:geo i train:{trip_id} de Redis) i comparteix la memòria
- * de React Query amb el mapa, així no es demana dues vegades.
+ * que el mapa (GET /map/trains: trains:geo i train:{trip_id} de Redis) amb la mateixa consulta
+ * (mapTrainsQuery), així no es demana dues vegades i els números quadren amb els del mapa.
  */
 export function NetworkStatus() {
-  const { data, isPending, isError } = useQuery({ queryKey: MAP_TRAINS_KEY, queryFn: getMapTrains, refetchInterval: 60_000 })
+  const { data, isPending, isError } = useQuery(mapTrainsQuery)
+  // L'hora d'ara, cada 30 s: per saber quins trens ja han sortit de l'origen
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(timer)
+  }, [])
 
   if (isPending) return <div className="skeleton" style={{ height: 260 }} aria-label="Carregant l'estat de Rodalies" />
   if (isError) return null
 
-  const trains = data ?? []
+  // Com al mapa: Renfe ja posa al feed els trens que surten d'aquí a una hora, aturats a l'origen.
+  // No circulen encara: no es compten (i, amb 0 min de retard, inflarien el % de puntuals).
+  const trains = (data ?? []).filter((t) => !isWaiting(t, now))
   const minutes = trains.map((t) => delayBadge(t.delay_s).minutes ?? 0)
   const onTime = minutes.filter((m) => m < 3).length
   const veryLate = minutes.filter((m) => m >= 10).length

@@ -8,9 +8,20 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
-import { mapSocketUrl, trainFromLive, type TrainState } from '../api/directe'
+import { getMapTrains, mapSocketUrl, trainFromLive, type TrainState } from '../api/directe'
 
 export const MAP_TRAINS_KEY = ['map-trains']
+
+/**
+ * La consulta dels trens del mapa, la mateixa per al mapa i per a "Ara a Rodalies" de l'Inici
+ * (comparteixen la memòria de React Query). Sense age_s, que canvia a cada petició: així React
+ * Query reaprofita els trens que no han canviat i el mapa no els torna a dibuixar.
+ */
+export const mapTrainsQuery = {
+  queryKey: MAP_TRAINS_KEY,
+  queryFn: async (): Promise<TrainState[]> => (await getMapTrains()).map((t) => ({ ...t, age_s: null })),
+  refetchInterval: 60_000,
+}
 
 // Renfe dona les dades de tots els trens alhora cada 20-30 s: el worker en publica un centenar
 // de missatges en un instant. Si cadascun redibuixés el mapa, serien cent redibuixos seguits i el
