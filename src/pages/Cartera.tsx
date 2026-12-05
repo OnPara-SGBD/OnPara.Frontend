@@ -80,6 +80,7 @@ export function CarteraPage() {
     onSuccess: () => {
       setHabitualToDelete(null)
       void queryClient.invalidateQueries({ queryKey: ['habituals'] })
+      void queryClient.invalidateQueries({ queryKey: ['tickets'] }) // els seus trens que no han sortit ja no hi són
     },
   })
 
@@ -308,7 +309,7 @@ export function CarteraPage() {
         {habitualToDelete && (
           <p className="subtitle">
             El de les {habitualToDelete.departure}, {habitualToDelete.origin.name} → {habitualToDelete.destination.name}.
-            Els viatges que ja s’havien afegit es queden.
+            Els seus trens que encara no han sortit es treuen de la cartera; els anteriors es queden.
           </p>
         )}
       </ConfirmDialog>
