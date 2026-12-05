@@ -12,14 +12,18 @@ import { getToken } from '../api/client'
 import { avisosSocketUrl, getAvisos, type Avis } from '../api/trajectes'
 import { useSession } from './useSession'
 
-const SEEN_KEY = 'onpara.avis.vist'
+// Els avisos que l'usuari ha tancat, cadascun pel seu id. Tancar-ne un mostra el següent i el tancat
+// ja no torna. (Abans es recordava només l'últim tancat i, amb dos avisos, en tancar l'un tornava l'altre.)
+const SEEN_KEY = 'onpara.avis.tancats'
+const SEEN_KEEP = 50 // només cal recordar els últims: els avisos de fa més de 3 hores ja no surten
 const FRESH_MS = 3 * 3600 * 1000 // un avís de fa més de 3 hores ja no es mostra
 
-function readSeen(): string | null {
+function readDismissed(): string[] {
   try {
-    return localStorage.getItem(SEEN_KEY)
+    const ids: unknown = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]')
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
   } catch {
-    return null
+    return []
   }
 }
 
@@ -42,7 +46,7 @@ export function askNotificationPermission() {
 export function useAvisos() {
   const { isLoggedIn } = useSession()
   const queryClient = useQueryClient()
-  const [seen, setSeen] = useState(readSeen)
+  const [dismissed, setDismissed] = useState(readDismissed)
 
   const { data: avisos = [] } = useQuery({ queryKey: ['avisos'], queryFn: getAvisos, enabled: isLoggedIn })
 
@@ -81,14 +85,17 @@ export function useAvisos() {
     return () => window.clearInterval(timer)
   }, [])
 
-  const latest = avisos.find((a) => a.id !== seen && now - Date.parse(a.created_at) < FRESH_MS) ?? null
+  // L'avís més nou que encara no s'ha tancat (arriben del més nou al més antic); en tancar-lo, surt el següent
+  const pending = avisos.filter((a) => !dismissed.includes(a.id) && now - Date.parse(a.created_at) < FRESH_MS)
+  const latest = pending[0] ?? null
   const dismiss = (avis: Avis) => {
-    setSeen(avis.id)
+    const next = [avis.id, ...dismissed.filter((id) => id !== avis.id)].slice(0, SEEN_KEEP)
+    setDismissed(next)
     try {
-      localStorage.setItem(SEEN_KEY, avis.id)
+      localStorage.setItem(SEEN_KEY, JSON.stringify(next))
     } catch {
       // sense localStorage: només s'amaga fins que es torni a carregar la pàgina
     }
   }
-  return { latest, avisos, dismiss }
+  return { latest, pendingCount: pending.length, avisos, dismiss }
 }
