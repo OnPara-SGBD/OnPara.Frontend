@@ -1118,3 +1118,30 @@ button.badge--muted {
     bottom: 16px;
   }
 }
+
+/* Repetir-lo cada setmana i Només consultar-lo, l'un al costat de l'altre sota el de guardar.
+   El formulari de l'habitual, quan s'obre, ocupa tota l'amplada. */
+.save-bar__more {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.save-bar__more .button {
+  min-height: 46px;
+  padding: 0 12px;
+  font-size: 15px;
+}
+
+.save-bar__more .habitual-form {
+  grid-column: 1 / -1;
+}
+
+/* Mentre es fa l'habitual, Només consultar-lo s'amaga: torna en cancel·lar */
+.save-bar__more .habitual-form ~ .button {
+  display: none;
+}
+
+.save-bar__more .habitual-form .button {
+  min-height: 52px;
+}

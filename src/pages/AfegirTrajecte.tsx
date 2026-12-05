@@ -320,7 +320,7 @@ export function AfegirTrajectePage() {
         </section>
       )}
 
-      {/* Sempre a la vista (sticky): amb 20 trens a la llista, el botó quedava molt avall */}
+      {/* Sempre a la vista (sticky): amb 20 trens a la llista, els botons quedaven molt avall */}
       {selected && (
         <div className="save-bar">
           {saveError && <p className="form-error">{saveError}</p>}
@@ -333,22 +333,24 @@ export function AfegirTrajectePage() {
             <Plus size={20} aria-hidden="true" />{' '}
             {save.isPending ? 'Guardant…' : `Guardar el tren de les ${selected.departure}`}
           </button>
-        </div>
-      )}
-      {selected && (
-        <div className="stack">
-          {/* RF-07: que vagi sol a la cartera cada setmana */}
-          <HabitualForm
-            key={selected.trip_id}
-            trip={selected}
-            origin={origin!}
-            destination={destination!}
-            onSaved={() => navigate('/cartera')}
-          />
-          {/* RF-10: consultar un tren sense guardar-lo */}
-          <button type="button" className="button" onClick={() => navigate(`/tren/${encodeURIComponent(selected.trip_id)}`)}>
-            <Eye size={18} aria-hidden="true" /> Només consultar-lo
-          </button>
+          <div className="save-bar__more">
+            {/* RF-07: que vagi sol a la cartera cada setmana */}
+            <HabitualForm
+              key={selected.trip_id}
+              trip={selected}
+              origin={origin!}
+              destination={destination!}
+              onSaved={() => navigate('/cartera')}
+            />
+            {/* RF-10: consultar un tren sense guardar-lo */}
+            <button
+              type="button"
+              className="button"
+              onClick={() => navigate(`/tren/${encodeURIComponent(selected.trip_id)}`)}
+            >
+              <Eye size={18} aria-hidden="true" /> Només consultar-lo
+            </button>
+          </div>
         </div>
       )}
     </main>
