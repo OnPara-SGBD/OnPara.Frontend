@@ -278,6 +278,16 @@
   gap: 8px;
 }
 
+/* Inici: quan ja ets a bord, el botó passa a verd i no canvia en passar-hi per sobre */
+.my-train__actions .checkin-btn--done,
+.my-train__actions .checkin-btn--done:hover,
+.my-train__actions .checkin-btn--done:disabled {
+  background: var(--delay-ok-soft);
+  border-color: var(--delay-ok);
+  color: var(--delay-ok);
+  opacity: 1;
+}
+
 .my-train__more {
   color: var(--muted-on-dark);
   font-size: 14px;
