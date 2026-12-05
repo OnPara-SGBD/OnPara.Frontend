@@ -1127,6 +1127,38 @@ button.badge--muted {
   .save-bar {
     bottom: 16px;
   }
+
+  /* A l'ordinador, els tres botons en una fila: la barra tapa menys la pantalla */
+  .save-bar:has(.save-bar__more) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+  }
+
+  .save-bar > .form-error {
+    grid-column: 1 / -1;
+  }
+
+  .save-bar:has(.save-bar__more) .save-bar__more {
+    display: flex;
+  }
+
+  .save-bar__more .habitual-form {
+    flex: 1 1 100%;
+  }
+
+  .save-bar:has(.save-bar__more) > .button,
+  .save-bar .save-bar__more .button {
+    min-height: 52px;
+    padding: 0 14px;
+    font-size: 15px;
+    white-space: nowrap;
+  }
+
+  /* Amb el formulari de l'habitual obert, torna a anar a sota */
+  .save-bar:has(.habitual-form) {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* Repetir-lo cada setmana i Només consultar-lo, l'un al costat de l'altre sota el de guardar.
