@@ -98,13 +98,18 @@ export const addTicket = (body: TicketIn) =>
 export async function walletAfterSave(body: TicketIn): Promise<string> {
   try {
     const ticket = await addTicket(body)
-    return `/cartera?nou=${ticket.id}`
+    // Ja tenies aquest mateix tren aquest dia amb un altre tram? La Cartera ho dirà (?tambe=id)
+    const sameTrain = (await getTickets()).find(
+      (t) => t.id !== ticket.id && t.trip_id === ticket.trip_id && t.service_date === ticket.service_date,
+    )
+    return sameTrain ? `/cartera?nou=${ticket.id}&tambe=${sameTrain.id}` : `/cartera?nou=${ticket.id}`
   } catch (error) {
     if (!(error instanceof ApiError && error.status === 409)) throw error
     const existing = (await getTickets()).find(
       (t) =>
         t.trip_id === body.trip_id &&
         t.origin.stop_id === body.origin_stop_id &&
+        t.destination.stop_id === body.destination_stop_id &&
         (!body.service_date || t.service_date === body.service_date),
     )
     return existing ? `/cartera?nou=${existing.id}&ja=1` : '/cartera'

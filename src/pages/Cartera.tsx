@@ -112,6 +112,9 @@ export function CarteraPage() {
   // El viatge que s'acaba de guardar (?nou=id, des de Buscar un tren): s'obre la seva pestanya i es destaca
   const newId = Number(params.get('nou')) || null
   const fresh = newId ? all.find((t) => t.id === newId) : undefined
+  // El mateix tren que ja hi havia, amb un altre tram (?tambe=id): es diu en el missatge de "Guardat"
+  const alsoId = Number(params.get('tambe')) || null
+  const sameTrain = alsoId ? all.find((t) => t.id === alsoId) : undefined
   const freshView: View | null = fresh
     ? fresh.when === 'anterior'
       ? 'anteriors'
@@ -199,6 +202,8 @@ export function CarteraPage() {
                 <span>
                   {params.get('ja') ? 'Aquest tren ja era als teus viatges' : 'Guardat'}: {dayLabel(fresh.service_date).toLowerCase()} a les{' '}
                   {fresh.departure}, {fresh.origin.name} → {fresh.destination.name}.
+                  {sameTrain &&
+                    ` Ja tenies aquest mateix tren de ${sameTrain.origin.name} a ${sameTrain.destination.name}: ara el tens amb tots dos trams.`}
                   {fresh.when === 'anterior'
                     ? ' Aquest tren ja ha arribat a la destinació, per això és a l’historial.'
                     : view === 'propers'
